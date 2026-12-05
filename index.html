@@ -213,6 +213,10 @@ function welcome(){
     <p class="muted">Load it and jump right in.</p>
     <div class="row"><label class="btn ghost" for="file" style="margin:0">Load a file</label>
       <input id="file" type="file" accept=".json,application/json" hidden></div>
+    <details><summary>Or paste a code</summary>
+    <textarea id="code" rows="4" placeholder="Paste the code from your email or message here" style="margin-top:8px"></textarea>
+    <p class="err" id="codeerr" role="alert"></p>
+    <div class="row" style="margin-top:0"><button class="ghost" id="loadcode">Load it</button></div></details>
   </div>
   <p class="muted" style="font-size:.9rem">Everything stays in this browser on this device. There are no accounts and nothing is sent to a server.</p>`;
 }
@@ -222,6 +226,7 @@ function bindWelcome(){
   $('#start').onclick = go1;
   $('#topic').onkeydown = e => { if(e.key==='Enter') go1(); };
   $('#file').onchange = importFile;
+  $('#loadcode').onclick = () => { if(!loadPack($('#code').value)) $('#codeerr').textContent = 'That is not a StudyBuddy code. Paste everything from the email or message.'; };
 }
 
 function home(){
@@ -472,7 +477,7 @@ function bindBlank(){
     else if(act==='aip'){
       const t = ['I am a US high school student studying: '+quizName()+'.','Here is my brain-dump of keywords and ideas I think will be on the test:',S.data.blank.join(', '),'',
         'Do two things. (1) List up to 8 important keywords or concepts that a test on this topic would likely include that are NOT on my list. (2) Check my list and name any words that do not seem to belong to this topic, for example because they come from a different unit. Use keywords or short phrases only, with no definitions, so I can look things up myself.','',
-        'Reply in exactly this format and nothing else:','MISSED: word one; word two; word three','DOES NOT FIT: word one; word two (write NONE if every word fits)'].join('\n');
+        'Put your whole reply in one code block so I can copy it with one tap. Use exactly this format and nothing else:','MISSED: word one; word two; word three','DOES NOT FIT: word one; word two (write NONE if every word fits)'].join('\n');
       toast(await copyText(t) ? 'Prompt copied. Paste it into your AI.' : 'Could not copy on this browser.');
     }
   };
@@ -584,7 +589,7 @@ function bindTaboo(){
     }
     else if(act==='aip'){
       const rows = tabooTerms().filter(t=>tb()[t] && tb()[t].text.trim()).map(t=>'Term: '+t+'\nMy explanation: '+tb()[t].text.trim());
-      const prompt = ['I am a US high school student studying: '+quizName()+'.','For each term below I explained it in my own words without using the term. Check each explanation. Keep every answer short and do not just rewrite my explanation.','','Reply in exactly this format, one block per term, and nothing else:','TERM: the term exactly as I wrote it','VERDICT: Accurate, Partly right, or Not right','FIX: one short sentence on what is missing or wrong (write none if nothing)','OTHER WORDINGS: two other ways a test might word the same idea, separated by semicolons','',rows.join('\n\n')].join('\n');
+      const prompt = ['I am a US high school student studying: '+quizName()+'.','For each term below I explained it in my own words without using the term. Check each explanation. Keep every answer short and do not just rewrite my explanation.','','Put your whole reply in one code block so I can copy it with one tap. Use exactly this format, one block per term, and nothing else:','TERM: the term exactly as I wrote it','VERDICT: Accurate, Partly right, or Not right','FIX: one short sentence on what is missing or wrong (write none if nothing)','OTHER WORDINGS: two other ways a test might word the same idea, separated by semicolons','',rows.join('\n\n')].join('\n');
       toast(await copyText(prompt) ? 'Copied. Paste it into your AI.' : 'Could not copy on this browser.');
     }
   };
@@ -926,7 +931,7 @@ function sendView(){
     <p class="muted" style="margin:4px 0 0;font-size:.9rem">Your name goes at the top of the PDF.</p>
     <label class="chk" style="margin-top:14px"><input type="checkbox" id="sf" ${c?'':'disabled'}> <span>Attach my flashcards (PDF)${c?'':'. Write Taboo explanations first.'}</span></label>
     <div class="row"><button id="go">Share via...</button></div>
-    <p class="muted" style="font-size:.9rem">Tap Share via... and your phone shows a list of apps. Pick your email app, type your own address, and send. On a computer, the files download and your email app opens instead.</p>
+    <p class="muted" style="font-size:.9rem">Tap Share via... and your phone shows a list of apps. Pick your email app, type your own address, and send. On a computer, or a browser that cannot attach files, your study guide, plus a code to load it again, is copied so you can paste it into the email.</p>
     <p class="muted" id="ss" role="status" aria-live="polite"></p>
   </div>`;
 }
@@ -967,27 +972,49 @@ function cardsPdf(cards){
   }
   return d;
 }
+function guideText(name){
+  const L = ['StudyBuddy: Paper Practice','Unit: '+quizName()]; if(name) L.push('From: '+name);
+  L.push(new Date().toLocaleDateString(),'','1 - Blank Page',S.data.blank.join(', ')||'(none)','','2 - Taboo: explained without the word');
+  const cl = cardList(); if(!cl.length) L.push('(none)');
+  cl.forEach(c=>{ L.push('Term: '+c.t,'My explanation: '+c.d); if(c.e) L.push('AI check: '+c.e.replace(/\n/g,'  ')); L.push(''); });
+  L.push('3 - Questions I wrote'); const qs = mkDone(); if(!qs.length) L.push('(none)');
+  qs.forEach((x,i)=>{ L.push('Question '+(i+1)+': '+x.q); x.c.forEach((c,j)=>L.push('   '+'ABCD'[j]+') '+c)); L.push('Right answer: '+'ABCD'[x.a]); if(x.why.trim()) L.push('Rationale: '+x.why.trim()); L.push(''); });
+  return L.join('\n');
+}
+function canShareFiles(){ try{ return !!(navigator.canShare && navigator.canShare({files:[new File(['x'],'x.pdf',{type:'application/pdf'})]})); }catch(e){ return false; } }
+function savePdfs(files){ files.forEach(f=>{ const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); }); }
 function bindSend(){
+  loadPdf().catch(()=>{});                 // load the PDF tool now so the share menu can open right when the button is tapped
   $('#back').onclick = () => go('home');
+  const ss = $('#ss');
+  const makeFiles = async name => {
+    await loadPdf(); const base = 'StudyBuddy - '+S.topic.replace(/[^\w\- ]+/g,'').trim();
+    const f = [new File([workPdf(name).output('blob')], base+'.pdf', {type:'application/pdf'})];
+    if($('#sf').checked && cardList().length) f.push(new File([cardsPdf(cardList()).output('blob')], base+' flashcards.pdf', {type:'application/pdf'}));
+    return f;
+  };
   $('#go').onclick = async () => {
-    const ss = $('#ss'), btn = $('#go'), name = $('#sn').value.trim();
-    btn.disabled = true; ss.textContent = 'Making your files...';
+    const btn = $('#go'), name = $('#sn').value.trim(), subject = 'My StudyBuddy guide: '+S.topic;
+    btn.disabled = true;
     try{
-      await loadPdf();
-      const base = 'StudyBuddy - '+S.topic.replace(/[^\w\- ]+/g,'').trim();
-      const files = [new File([workPdf(name).output('blob')], base+'.pdf', {type:'application/pdf'})];
-      if($('#sf').checked && cardList().length) files.push(new File([cardsPdf(cardList()).output('blob')], base+' flashcards.pdf', {type:'application/pdf'}));
-      const subject = 'My StudyBuddy guide: '+S.topic;
-      const body = 'Here is my StudyBuddy study guide for "'+S.topic+'".';
-      if(navigator.canShare && navigator.canShare({files})){
-        ss.textContent = 'Choose your mail app, then type your own email address.';
-        try{ await navigator.share({files, title:subject, text:body}); markShared(); }catch(err){ if(err && err.name!=='AbortError') throw err; }
-      } else {
-        files.forEach(f=>{ const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); }); markShared();
-        ss.textContent = 'Your file'+(files.length>1?'s were':' was')+' saved. Your email app is opening. Type your own address and attach the file'+(files.length>1?'s':'')+' from your downloads, then press send.';
-        setTimeout(()=>{ location.href = 'mailto:?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body+'\n\n(Attach the saved PDF file'+(files.length>1?'s':'')+' before sending.)'); },600);
+      if(canShareFiles()){
+        ss.textContent = 'Opening your share menu. Pick your email app, then type your own address.';
+        const pdfs = await makeFiles(name), jf = new File([unitJson()], 'StudyBuddy - '+S.topic.replace(/[^\w\- ]+/g,'').trim()+'.json', {type:'application/json'});
+        const files = navigator.canShare({files:pdfs.concat([jf])}) ? pdfs.concat([jf]) : pdfs;      // add the loadable file when this phone allows it
+        if(navigator.canShare({files})){
+          try{ await navigator.share({files, title:subject}); markShared(); ss.textContent = 'Shared.'; }
+          catch(err){ if(!err || err.name!=='AbortError') throw err; ss.textContent = ''; }
+          btn.disabled = false; return;
+        }
       }
-    }catch(err){ ss.textContent = typeof err==='string' ? err : 'Something went wrong making the files. Try again.'; }
+      /* This browser cannot attach files from a web page, so the guide goes in the email text instead (no download needed). */
+      const text = guideText(name), copied = await copyText(text+'\n\n---\nTo load this unit again, open StudyBuddy, tap "Or paste a code", and paste everything from START to END.\n---START---\n'+unitJson()+'\n---END---');
+      const body = copied ? 'Paste your study guide here. It is on your clipboard: press and hold in this message, then tap Paste.' : text.slice(0,4000);
+      ss.innerHTML = (copied?'Your study guide, plus a code to load it again, is copied. ':'')+'Your email app is opening. '+(copied?'Press and hold in the message and tap Paste. ':'')+'Type your own address and send.'+($('#sf').checked?' Flashcards cannot go in the email text. Use "Print or save flashcards" on the home screen.':'')+' <button class="link" id="savepdf">Save the PDF to this phone (this does not send it)</button>';
+      $('#savepdf').onclick = async () => { try{ savePdfs(await makeFiles(name)); }catch(e){ ss.textContent = 'Could not make the PDF.'; } };
+      markShared();
+      setTimeout(()=>{ location.href = 'mailto:?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body); },400);
+    }catch(err){ ss.textContent = typeof err==='string' ? err : 'Something went wrong. Try again.'; }
     btn.disabled = false;
   };
 }
@@ -1008,9 +1035,13 @@ function askReset(){
 }
 
 /* ---------- Share / import ---------- */
+/* The loadable unit: topic, words, explanations and so on. Progress and the student's own questions are not included. */
+function unitJson(){
+  const b = src(), data = S.from==='template' ? b.data : Object.assign({}, b.data, {make: []});
+  return JSON.stringify({studybuddy:1, topic:S.topic, fullName:b.fullName||'', data});
+}
 function exportFile(){
-  const b = src(), data = S.from==='template' ? b.data : Object.assign({}, b.data, {make: []}), pack = {studybuddy:1, topic:S.topic, fullName:b.fullName||'', data};      // progress/status is not shared
-  const blob = new Blob([JSON.stringify(pack,null,2)],{type:'application/json'});
+  const blob = new Blob([unitJson()],{type:'application/json'});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = 'StudyBuddy - ' + S.topic.replace(/[^\w\- ]+/g,'').trim() + '.json';
@@ -1023,23 +1054,26 @@ function cleanQ(x){
   return {q:x.q.slice(0,400), c:x.c.map(t=>String(t).slice(0,200)), a:x.a, why:String(x.why||'').slice(0,400), trap:String(x.trap||'').slice(0,200), fluff:String(x.fluff||'').slice(0,400), chk:[]};
 }
 const cleanQs = arr => (Array.isArray(arr)?arr:[]).map(cleanQ).filter(Boolean);
+function loadPack(text){
+  let t = String(text); const a0 = t.indexOf('---START---'), z0 = t.indexOf('---END---');
+  if(a0>=0 && z0>a0) t = t.slice(a0+11, z0);
+  try{
+    const p = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}')+1));
+    if(!p.studybuddy || typeof p.topic!=='string') throw 0;
+    const n = blank(); n.topic = p.topic.slice(0,80); n.from = 'template';
+    const d = Object.assign(blank().data, p.data||{});
+    d.quiz = {a:cleanQs(d.quiz&&d.quiz.a), b:cleanQs(d.quiz&&d.quiz.b)};
+    if(!d.taboo || typeof d.taboo!=='object' || Array.isArray(d.taboo)) d.taboo = {};
+    d.make = cleanQs(d.make); d.autopsy = cleanQs(d.autopsy);
+    d.blank = Array.isArray(d.blank) ? d.blank.map(x=>String(x).slice(0,60)).filter(Boolean) : [];
+    n.base = {topic:n.topic, fullName:String(p.fullName||'').slice(0,120), data:d};
+    S = n; save(); view = 'home'; render(); return true;
+  }catch(err){ return false; }
+}
 function importFile(e){
   const f = e.target.files[0]; if(!f) return;
   const r = new FileReader();
-  r.onload = () => {
-    try{
-      const p = JSON.parse(r.result);
-      if(!p.studybuddy || typeof p.topic!=='string') throw 0;
-      const n = blank(); n.topic=p.topic.slice(0,80); n.from='template';
-      const d = Object.assign(blank().data, p.data||{});
-      d.quiz = {a:cleanQs(d.quiz&&d.quiz.a), b:cleanQs(d.quiz&&d.quiz.b)};
-      if(!d.taboo || typeof d.taboo!=='object' || Array.isArray(d.taboo)) d.taboo = {};
-      d.make = cleanQs(d.make); d.autopsy = cleanQs(d.autopsy);
-      d.blank = Array.isArray(d.blank) ? d.blank.map(t=>String(t).slice(0,60)).filter(Boolean) : [];
-      n.base = {topic:n.topic, fullName:String(p.fullName||'').slice(0,120), data:d};
-      S=n; save(); view='home'; render();
-    }catch(err){ toast('That file is not a StudyBuddy file.'); }
-  };
+  r.onload = () => { if(!loadPack(r.result)) toast('That file is not a StudyBuddy file.'); };
   r.readAsText(f);
 }
 
