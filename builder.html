@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>StudyBuddy Unit Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--paper:#f6f9fc;--grid:#dbe6f1;--text:#1d2b53;--soft:#5b6b8c;--hi:#ffe14d;--hi2:#ffd91a;--onhi:#1d2b53;--teal:#12877a;--card:#fff;--field:#fff;--line:#c9d6e6;--border:#1d2b53;--shadow:#1d2b53;--tint:#fffbe0;--hover:#eef4fb;--bad:#c0262c;--r:14px}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--paper:#0b1030;--grid:#141a45;--text:#f3ecdc;--soft:#9fa8cf;--hi:#ffb627;--hi2:#ffc94d;--onhi:#1a1200;--teal:#2ec4b6;--card:#131a3f;--field:#0d1235;--line:#2b3373;--border:#ff9f1c;--shadow:#b85c00;--tint:#1e2252;--hover:#1b2152;--bad:#ff7b72}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font:17px/1.5 Nunito,system-ui,sans-serif;color:var(--text);background-color:var(--paper);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;min-height:100vh;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+main{max-width:760px;margin:0 auto;padding:16px 16px 64px}
+h1,h2,h3{font-family:'Bricolage Grotesque',Nunito,sans-serif;line-height:1.15;margin:0}
+h1{font-size:2rem;font-weight:800}h2{font-size:1.3rem;font-weight:800}h3{font-size:1.05rem;font-weight:800}
+.mark{background:linear-gradient(transparent 55%,var(--hi) 55%);padding:0 2px}
+p{margin:.5em 0}.muted{color:var(--soft)}
+.card{background:var(--card);border:2px solid var(--border);border-radius:var(--r);padding:18px;margin:16px 0;box-shadow:4px 4px 0 var(--shadow)}
+label{display:block;font-weight:800;margin:12px 0 6px}
+input[type=text],textarea{width:100%;font:inherit;color:inherit;background:var(--field);border:2px solid var(--line);border-radius:10px;padding:9px 12px}
+input[type=text]:focus,textarea:focus{outline:3px solid var(--hi);border-color:var(--border)}
+::placeholder{color:var(--soft);opacity:.75}
+button,.btn{font:inherit;font-weight:800;cursor:pointer;border:2px solid var(--border);border-radius:999px;padding:9px 18px;background:var(--hi);color:var(--onhi);min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+button:hover,.btn:hover{background:var(--hi2)}
+button:focus-visible,.btn:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
+button.ghost,.btn.ghost{background:var(--card);color:var(--text)}button.ghost:hover,.btn.ghost:hover{background:var(--hover)}
+button.link{background:none;border:0;padding:4px 0;min-height:0;color:var(--soft);text-decoration:underline;border-radius:0}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;align-items:center}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{min-height:36px;padding:3px 12px;font-weight:600;background:var(--tint);color:var(--text);border-color:var(--line)}
+.chip.long{border-color:var(--bad);border-style:dashed}
+.qed{border:2px solid var(--line);border-radius:12px;padding:12px;margin-top:12px}
+.qh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.ed{display:flex;gap:10px;align-items:center;margin-top:6px}
+.ed input[type=radio]{width:24px;height:24px;accent-color:var(--hi);flex:none}
+.qed input[type=text]{margin-top:6px}
+.note{border-left:6px solid var(--hi);background:var(--card);padding:10px 14px;border-radius:0 10px 10px 0}
+.err{color:var(--bad);font-weight:700}.ok{color:var(--teal);font-weight:700}
+ul.iss{margin:6px 0 0;padding-left:20px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0));transform:translateX(-50%);background:var(--hi);color:var(--onhi);border:2px solid var(--border);padding:10px 18px;border-radius:999px;font-weight:800;max-width:90vw}
+details summary{cursor:pointer;font-weight:800}
+</style>
+</head>
+<body>
+<main>
+  <p class="muted" style="margin:0">For teachers</p>
+  <h1><span class="mark">StudyBuddy</span> Unit Builder</h1>
+  <p class="muted">Draft a unit with an AI, proof it here, then save a file or code that students load into StudyBuddy. Your draft is kept in this browser on this device only.</p>
+  <div id="app"></div>
+</main>
+
+<script>
+const KEY = 'studybuddy.builder.v1';
+const LBL = {set1:'Quiz A', set2:'Quiz B', make:'Question', auto:'Autopsy question'};
+const blankB = () => ({slug:'', topic:'', full:'', notes:'', keywords:[], set1:[], set2:[], make:[], auto:[]});
+let B = (() => { try{ return Object.assign(blankB(), JSON.parse(localStorage.getItem(KEY)||'{}')); }catch(e){ return blankB(); } })();
+const save = () => { try{ localStorage.setItem(KEY, JSON.stringify(B)); }catch(e){} };
+const $ = s => document.querySelector(s);
+const esc = t => String(t).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const newQ = () => ({q:'', c:['','','',''], a:-1, why:'', trap:'', fluff:''});
+let tt; function toast(m){ clearTimeout(tt); document.querySelectorAll('.toast').forEach(n=>n.remove()); const e = document.createElement('div'); e.className='toast'; e.setAttribute('role','status'); e.textContent=m; document.body.appendChild(e); tt = setTimeout(()=>e.remove(),3000); }
+async function copyText(t){
+  try{ await navigator.clipboard.writeText(t); return true; }catch(e){}
+  const ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select();
+  let ok = false; try{ ok = document.execCommand('copy'); }catch(e){} ta.remove(); return ok;
+}
+
+/* ---------- AI prompts ---------- */
+function draftPrompt(){
+  const name = B.full.trim() || B.topic.trim() || '(unit name)';
+  return [
+   'You are helping a US high school teacher build a study unit for students in grades 9-12.','',
+   'Unit: '+name,
+   B.notes.trim() ? '\nUse this teacher material as the source for facts and vocabulary:\n'+B.notes.trim().slice(0,6000) : '',
+   '','Create all of the following.','',
+   '1. "keywords": 12 to 18 key terms and concepts students should be able to explain in their own words. Each is a word or short phrase of 30 characters or fewer. No full sentences.',
+   '2. "set1" and "set2": two quizzes of 5 multiple-choice questions each.',
+   '   - Both sets are at the SAME content level (introductory high school) and cover the SAME ideas. Do not add harder facts, extra vocabulary, or deeper sub-topics in set2.',
+   '   - set1 asks directly, in plain wording, using the standard vocabulary term.',
+   '   - Question N in set2 has the same correct answer as question N in set1, but asks for it in different words and with a more complex structure, such as a short scenario or a cause-and-effect setup. Describe the idea instead of naming the vocabulary term.',
+   '   - Example pair. set1: "Which organelle is known as the powerhouse of the cell?" set2: "Your cells need energy in the form of ATP. Which organelle generates the ATP from the glucose you eat?" Same answer, same content level, but set2 tests the idea behind the nickname.',
+   '   - In set2, exactly two questions include one extra sentence of background that is not needed to answer. Put that exact sentence in the "fluff" field. Every other question uses "" for fluff.',
+   '3. "questions": 6 more practice questions at the same level, each testing a different idea.',
+   '4. "autopsy": 3 harder questions for practicing careful reading. Each has one extra sentence of background that is not needed (put it in "fluff") and a qualifier word such as "not", "except", "before", or "always".','',
+   'Rules for every question: 4 choices and exactly one correct answer. Vary which letter is correct. Include at least one tempting wrong answer a student might really believe, or a qualifier word that skimmers miss. Only use facts you are certain are accurate. If you are unsure of something, leave that question out.','',
+   'Put your whole reply in one code block so I can copy it with one tap, with no other text. Do not put letters inside the choices. "answer" is A, B, C, or D. Use exactly this shape:',
+   '{"keywords":["..."],"set1":[{"q":"...","choices":["...","...","...","..."],"answer":"B","why":"one sentence","trap":"..."}],"set2":[{"q":"...","choices":["...","...","...","..."],"answer":"C","why":"one sentence","trap":"...","fluff":""}],"questions":[{"q":"...","choices":["...","...","...","..."],"answer":"A","why":"one sentence","trap":"..."}],"autopsy":[{"q":"...","choices":["...","...","...","..."],"answer":"D","why":"one sentence","trap":"...","fluff":"..."}]}'
+  ].filter((l,i,a)=>l!==''||a[i-1]!=='').join('\n');
+}
+const qText = l => B[l].map((x,i)=>LBL[l]+' '+(i+1)+': '+x.q+'\n'+x.c.map((c,j)=>'ABCD'[j]+') '+c).join('\n')+'\nMarked answer: '+('ABCD'[x.a]||'none')).join('\n\n');
+function proofPrompt(){
+  return ['I teach high school and I am proofing a study unit. Unit: '+(B.full.trim()||B.topic.trim())+'.','',
+   'Keywords: '+B.keywords.join(', '),'','QUIZ A\n'+qText('set1'),'','QUIZ B\n'+qText('set2'),'','PRACTICE QUESTIONS\n'+qText('make'),'','AUTOPSY QUESTIONS\n'+qText('auto'),'',
+   'Please check, briefly and as a list:','(1) Is each marked answer actually correct?','(2) Could any other choice also be right?','(3) Is at least one wrong answer believable?','(4) Is Quiz B question N about the same idea and the same content level as Quiz A question N, only worded differently and with a more complex structure?','(5) Any factual errors, typos, or keywords that do not belong in this unit?','Only suggest a rewrite where something is wrong.'].join('\n');
+}
+
+/* ---------- reading AI replies and saved units ---------- */
+const normQ = x => {
+  x = x || {}; const c = (x.choices||x.c||[]).map(String); while(c.length<4) c.push('');
+  const a = Number.isInteger(x.a) ? x.a : 'ABCD'.indexOf(String(x.answer||'').trim().toUpperCase().charAt(0));
+  return {q:String(x.q||''), c:c.slice(0,4), a:(a>=0&&a<4)?a:-1, why:String(x.why||''), trap:String(x.trap||''), fluff:String(x.fluff||'')};
+};
+const list = (arr,n) => (Array.isArray(arr)?arr:[]).slice(0,n).map(normQ);
+function readJson(text){
+  let t = String(text); const a0 = t.indexOf('---START---'), z0 = t.indexOf('---END---');
+  if(a0>=0 && z0>a0) t = t.slice(a0+11,z0);
+  const a = t.indexOf('{'), z = t.lastIndexOf('}');
+  if(a<0 || z<a) throw 'No unit found. Paste the whole reply.';
+  try{ return JSON.parse(t.slice(a,z+1)); }catch(e){ throw 'That reply is cut off or changed. Ask the AI to send the whole thing again.'; }
+}
+function applyDraft(o){          // AI draft or an earlier saved unit
+  const d = o.data || o;
+  const quiz = d.quiz || {};
+  B.keywords = (Array.isArray(d.keywords)?d.keywords:(Array.isArray(d.blank)?d.blank:[])).map(x=>String(x).trim()).filter(Boolean).slice(0,40);
+  B.set1 = list(d.set1||quiz.a,5); B.set2 = list(d.set2||quiz.b,5);
+  B.make = list(d.questions||d.make,12); B.auto = list(d.autopsy,8);
+  if(o.studybuddy){ B.topic = String(o.topic||'').slice(0,80); B.full = String(o.fullName||'').slice(0,120); }
+}
+function packUnit(){
+  const ok = x => x.q.trim(), f = x => ({q:x.q.trim(), c:x.c.map(c=>c.trim()), a:x.a, why:x.why.trim(), trap:x.trap.trim(), fluff:x.fluff.trim()});
+  return {studybuddy:1, topic:B.topic.trim()||B.full.trim()||'Unit', fullName:B.full.trim(),
+    data:{quiz:{a:B.set1.filter(ok).map(f), b:B.set2.filter(ok).map(f)}, blank:B.keywords, taboo:{}, make:B.make.filter(ok).map(f), autopsy:B.auto.filter(ok).map(f)}};
+}
+
+/* ---------- checks ---------- */
+function issues(){
+  const out = [];
+  ['set1','set2','make','auto'].forEach(l=>B[l].forEach((x,i)=>{
+    const n = LBL[l]+' '+(i+1);
+    if(!x.q.trim()) out.push(n+': no question text');
+    if(x.c.some(c=>!c.trim())) out.push(n+': an answer choice is empty');
+    else if(new Set(x.c.map(c=>c.trim().toLowerCase())).size<4) out.push(n+': two choices are the same');
+    if(x.a<0) out.push(n+': no right answer marked');
+    if(x.fluff.trim() && !x.q.includes(x.fluff.trim())) out.push(n+': the extra sentence is not in the question text');
+    if(!x.why.trim()) out.push(n+': no "why" line (students see it after answering)');
+  }));
+  if(B.set1.length!==5 || B.set2.length!==5) out.push('Quiz A and Quiz B each need 5 questions (now '+B.set1.length+' and '+B.set2.length+'). Students see "No quiz in this file" otherwise.');
+  const nf = B.set2.filter(x=>x.fluff.trim()).length; if(B.set2.length && nf!==2) out.push('Quiz B should have exactly 2 questions with an extra sentence (now '+nf+')');
+  if(B.keywords.length<5) out.push('Add at least 5 keywords (now '+B.keywords.length+')');
+  B.keywords.filter(k=>k.length>30).forEach(k=>out.push('Keyword is over 30 characters: "'+k+'"'));
+  return out;
+}
+function paintChecks(){
+  const i = issues(), el = $('#chk'); if(!el) return;
+  el.innerHTML = i.length ? `<p class="err" style="margin:0">${i.length} thing${i.length===1?'':'s'} to check</p><ul class="iss">${i.map(x=>'<li>'+esc(x)+'</li>').join('')}</ul>` : '<p class="ok" style="margin:0">&#10003; No problems found.</p>';
+}
+
+/* ---------- student link ---------- */
+const slugify = s => String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40);
+const slugNow = () => slugify(B.slug) || slugify(B.topic) || slugify(B.full) || 'unit';
+const linkUrl = () => location.href.split(/[?#]/)[0].replace(/[^\/]*$/,'') + '?unit=' + slugNow();
+function paintLink(){ const el = $('#lnk'); if(el) el.innerHTML = 'Save the file as <b>'+esc(slugNow())+'.json</b> in a folder named <b>units</b> next to index.html. Students then open <b>'+esc(linkUrl())+'</b>'; }
+
+/* ---------- screens ---------- */
+const edQ = (l,i,x) => `<div class="qed" data-l="${l}" data-i="${i}">
+  <div class="qh"><b>${LBL[l]} ${i+1}</b><button class="link" data-act="del">Remove</button></div>
+  <textarea data-f="q" rows="2" spellcheck="true" aria-label="Question text">${esc(x.q)}</textarea>
+  ${x.c.map((c,j)=>`<div class="ed"><input type="radio" name="r-${l}-${i}" data-f="a" data-j="${j}" ${x.a===j?'checked':''} aria-label="Choice ${'ABCD'[j]} is the right answer"><input type="text" class="grow" style="margin-top:0" data-f="c" data-j="${j}" value="${esc(c)}" spellcheck="true" aria-label="Choice ${'ABCD'[j]}"></div>`).join('')}
+  <input type="text" data-f="why" placeholder="Why this answer is right (students see this)" value="${esc(x.why)}" spellcheck="true">
+  ${l==='set2'||l==='auto'?`<input type="text" data-f="fluff" placeholder="Extra sentence (exact text from the question), or leave empty" value="${esc(x.fluff)}">`:''}
+  <input type="text" data-f="trap" placeholder="Trap: the tempting wrong answer or qualifier word (optional)" value="${esc(x.trap)}">
+</div>`;
+const qs = (l,title,hint) => `<h3 style="margin-top:20px">${title} (${B[l].length})</h3><p class="muted" style="margin:2px 0 0">${hint}</p>${B[l].map((x,i)=>edQ(l,i,x)).join('')}<div class="row"><button class="ghost" data-act="add" data-l="${l}">Add a blank question</button></div>`;
+function render(){
+  $('#app').innerHTML = `
+  <div class="card"><h2>1. Describe the unit</h2>
+    <label for="topic">Short name (students see this)</label><input id="topic" type="text" maxlength="80" value="${esc(B.topic)}" placeholder="Example: Protein synthesis">
+    <label for="full">Full name, as you teach it</label><input id="full" type="text" maxlength="120" value="${esc(B.full)}" placeholder="Example: Protein synthesis and mutations">
+    <label for="notes">Source material (optional)</label><textarea id="notes" rows="4" placeholder="Paste a vocab list, reading excerpt, or standards. The AI will use it as its source." spellcheck="true">${esc(B.notes)}</textarea>
+  </div>
+  <div class="card"><h2>2. Get a draft from an AI</h2>
+    <p class="muted">Copy the prompt, paste it into your AI, then paste its reply below. It drafts keywords, both quizzes, practice questions, and Autopsy questions in one go.</p>
+    <div class="row" style="margin-top:6px"><button data-act="copyp">Copy prompt</button></div>
+    <details><summary>See the prompt</summary><pre id="pv" style="white-space:pre-wrap;font-size:13px;max-height:240px;overflow:auto;background:var(--field);border:2px solid var(--line);border-radius:10px;padding:10px">${esc(draftPrompt())}</pre></details>
+    <label for="paste">Paste the AI's reply</label><textarea id="paste" rows="4" placeholder="Paste the whole reply here"></textarea>
+    <p class="err" id="perr" role="alert"></p>
+    <div class="row" style="margin-top:0"><button class="ghost" data-act="read">Read the reply</button><label class="btn ghost" for="lf" style="margin:0">Open a saved unit file</label><input id="lf" type="file" accept=".json,application/json" hidden></div>
+    <p class="muted" style="font-size:.9rem">Reading a reply replaces what is below. You can also start from nothing with the "Add a blank question" buttons.</p>
+  </div>
+  <div class="card"><h2>3. Proof it</h2>
+    <div class="note" id="chk"></div>
+    <div class="row"><button class="ghost" data-act="proof">Copy everything for an AI to fact-check</button></div>
+    <h3 style="margin-top:20px">Keywords (${B.keywords.length})</h3>
+    <p class="muted" style="margin:2px 0 0">Students explain these in Taboo. Tap one to remove it. Keep each to 30 characters or fewer.</p>
+    <div class="chips">${B.keywords.map((k,i)=>`<button class="chip${k.length>30?' long':''}" data-act="kwrm" data-i="${i}" aria-label="Remove ${esc(k)}">${esc(k)} &times;</button>`).join('')}</div>
+    <div class="row"><input id="kw" type="text" maxlength="60" placeholder="Add a keyword" style="flex:1;min-width:0" spellcheck="true"><button class="ghost" data-act="kwadd">Add</button></div>
+    ${qs('set1','Quiz A','Direct, plain wording. Students take it first.')}
+    ${qs('set2','Quiz B','Same ideas and level as Quiz A, worded differently. Exactly 2 should have an extra sentence.')}
+    ${qs('make','Practice questions','Already approved, so students on this unit take these instead of writing their own for the quiz.')}
+    ${qs('auto','Autopsy questions','Hard questions with an extra sentence and a qualifier word.')}
+  </div>
+  <div class="card"><h2>4. Save for students</h2>
+    <label for="slug">Link name</label><input id="slug" type="text" maxlength="40" value="${esc(B.slug)}" placeholder="${esc(slugify(B.topic||B.full)||'genetics')}">
+    <p class="muted" id="lnk" style="margin:6px 0 0"></p>
+    <div class="row"><button data-act="dl">Download the unit file</button><button class="ghost" data-act="link">Copy the student link</button><button class="ghost" data-act="code">Copy as a code</button></div>
+    <p class="muted" style="font-size:.9rem">No hosting? Students can instead use "Load a file" or "Or paste a code" on the StudyBuddy opening screen.</p>
+  </div>
+  <div class="row"><button class="link" data-act="clear">Clear this draft</button></div>`;
+  paintChecks(); paintLink();
+}
+
+/* ---------- events ---------- */
+const app = $('#app');
+function field(e){
+  const t = e.target, box = t.closest('.qed');
+  if(box){ const x = B[box.dataset.l][+box.dataset.i], f = t.dataset.f; if(!f) return false;
+    if(f==='a') x.a = +t.dataset.j; else if(f==='c') x.c[+t.dataset.j] = t.value; else x[f] = t.value; return true; }
+  if(t.id==='topic'||t.id==='full'||t.id==='notes'||t.id==='slug'){ B[t.id] = t.value; return true; }
+  return false;
+}
+app.addEventListener('input', e => { if(field(e)){ save(); paintChecks(); paintLink(); if(e.target.id!=='notes'){ const p=$('#pv'); if(p) p.textContent=draftPrompt(); } else $('#pv').textContent=draftPrompt(); } });
+app.addEventListener('change', e => { if(e.target.id==='lf') return openFile(e); if(field(e)){ save(); paintChecks(); } });
+app.addEventListener('keydown', e => { if(e.target.id==='kw' && e.key==='Enter'){ e.preventDefault(); addKw(); } });
+function addKw(){ const el = $('#kw'), v = el.value.trim().replace(/\s+/g,' '); if(!v) return; if(!B.keywords.some(k=>k.toLowerCase()===v.toLowerCase())) B.keywords.push(v); save(); render(); $('#kw').focus(); }
+function openFile(e){
+  const f = e.target.files[0]; if(!f) return; const r = new FileReader();
+  r.onload = () => { try{ applyDraft(readJson(r.result)); save(); render(); toast('Unit opened.'); }catch(err){ $('#perr').textContent = typeof err==='string'?err:'That is not a unit file.'; } };
+  r.readAsText(f);
+}
+app.addEventListener('click', async e => {
+  const b = e.target.closest('[data-act]'); if(!b) return; const act = b.dataset.act;
+  if(act==='copyp') toast(await copyText(draftPrompt()) ? 'Prompt copied. Paste it into your AI.' : 'Could not copy. Open "See the prompt".');
+  else if(act==='read'){ try{ applyDraft(readJson($('#paste').value)); save(); render(); toast('Draft loaded. Proof it below.'); }catch(err){ $('#perr').textContent = typeof err==='string'?err:'Could not read that reply.'; } }
+  else if(act==='proof') toast(await copyText(proofPrompt()) ? 'Copied. Paste it into your AI.' : 'Could not copy.');
+  else if(act==='kwadd') addKw();
+  else if(act==='kwrm'){ B.keywords.splice(+b.dataset.i,1); save(); render(); }
+  else if(act==='add'){ B[b.dataset.l].push(newQ()); save(); render(); }
+  else if(act==='del'){ const box = b.closest('.qed'); B[box.dataset.l].splice(+box.dataset.i,1); save(); render(); }
+  else if(act==='dl'){
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(packUnit(),null,2)],{type:'application/json'}));
+    a.download = slugNow()+'.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+    const n = issues().length; toast(n ? 'Saved, with '+n+' thing'+(n===1?'':'s')+' still to check.' : 'Unit file saved.');
+  }
+  else if(act==='link') toast(await copyText(linkUrl()) ? 'Link copied.' : 'Could not copy.');
+  else if(act==='code') toast(await copyText('StudyBuddy unit. To load it, open StudyBuddy and tap "Or paste a code", then paste everything from START to END.\n---START---\n'+JSON.stringify(packUnit())+'\n---END---') ? 'Code copied.' : 'Could not copy.');
+  else if(act==='clear'){ if(confirm('Clear this draft?')){ B = blankB(); save(); render(); } }
+});
+render();
+</script>
+</body>
+</html>

@@ -1054,7 +1054,7 @@ function cleanQ(x){
   return {q:x.q.slice(0,400), c:x.c.map(t=>String(t).slice(0,200)), a:x.a, why:String(x.why||'').slice(0,400), trap:String(x.trap||'').slice(0,200), fluff:String(x.fluff||'').slice(0,400), chk:[]};
 }
 const cleanQs = arr => (Array.isArray(arr)?arr:[]).map(cleanQ).filter(Boolean);
-function loadPack(text){
+function buildPack(text){
   let t = String(text); const a0 = t.indexOf('---START---'), z0 = t.indexOf('---END---');
   if(a0>=0 && z0>a0) t = t.slice(a0+11, z0);
   try{
@@ -1067,8 +1067,33 @@ function loadPack(text){
     d.make = cleanQs(d.make); d.autopsy = cleanQs(d.autopsy);
     d.blank = Array.isArray(d.blank) ? d.blank.map(x=>String(x).slice(0,60)).filter(Boolean) : [];
     n.base = {topic:n.topic, fullName:String(p.fullName||'').slice(0,120), data:d};
-    S = n; save(); view = 'home'; render(); return true;
-  }catch(err){ return false; }
+    return n;
+  }catch(err){ return null; }
+}
+function loadPack(text){ const n = buildPack(text); if(!n) return false; S = n; save(); view = 'home'; render(); return true; }
+
+/* ---------- Unit links: index.html?unit=genetics loads units/genetics.json from the same folder ---------- */
+function confirmDlg(title, msg, yes, onYes){
+  const d = document.createElement('dialog'); let go = false; d.className = 'dlg'; d.setAttribute('aria-labelledby','ch');
+  d.innerHTML = `<h3 id="ch">${esc(title)}</h3><p>${esc(msg)}</p><div class="row"><button data-k="y">${esc(yes)}</button><button class="ghost" data-k="n">No, keep mine</button></div>`;
+  document.body.appendChild(d);
+  d.onclick = e => { const k = e.target.dataset && e.target.dataset.k; if(!k) return; go = k==='y'; d.close(); };
+  d.onclose = () => { d.remove(); if(go) onYes(); };
+  d.showModal();
+}
+async function handleLink(){
+  const m = new URLSearchParams(location.search).get('unit'); if(!m) return;
+  history.replaceState(null, '', location.pathname);
+  const name = m.trim();
+  if(!/^[\w\- ]{1,60}$/.test(name)){ toast('That unit link is not valid.'); return; }
+  let text; try{ const r = await fetch('units/'+encodeURIComponent(name)+'.json'); if(!r.ok) throw 0; text = await r.text(); }
+  catch(e){ toast('Could not find that unit. Check the link.'); return; }
+  const n = buildPack(text); if(!n){ toast('That unit file could not be read.'); return; }
+  if(S.topic && S.from==='template' && S.topic===n.topic){ toast('Welcome back. Your work on "'+S.topic+'" is still here.'); return; }
+  const apply = () => { S = n; QS = null; save(); view = 'home'; render(); window.scrollTo(0,0); };
+  const work = S.topic && (Object.keys(S.status).length || S.data.blank.length) && !(S.sharedSnap && S.sharedSnap===JSON.stringify(S.data));
+  if(!work) return apply();
+  confirmDlg('Load "'+n.topic+'"?', 'This replaces the unit you are working on. Your current work on this device will be cleared.', 'Yes, load it', apply);
 }
 function importFile(e){
   const f = e.target.files[0]; if(!f) return;
@@ -1092,6 +1117,7 @@ $('#theme').onclick = () => {
 paintTheme();
 
 render();
+handleLink();
 </script>
 </body>
 </html>
