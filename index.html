@@ -76,6 +76,7 @@ button.ghost:hover,.btn.ghost:hover{background:var(--hover)}
 .done .tag{border-color:var(--teal);color:var(--teal)}
 .current .tag{border-color:var(--border);color:var(--onhi);background:var(--hi)}
 .note{border-left:6px solid var(--hi);background:var(--card);padding:10px 14px;border-radius:0 10px 10px 0}
+.toast.sm{font-size:50%;padding:6px 12px}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0));transform:translateX(-50%);background:var(--hi);color:var(--onhi);border:2px solid var(--border);padding:10px 18px;border-radius:999px;font-weight:800;max-width:90vw}
 .link{background:none;border:0;padding:6px 0;min-height:0;font-weight:700;color:var(--soft);text-decoration:underline;border-radius:0}
 .link:hover{background:none;color:var(--text)}
@@ -83,7 +84,7 @@ pre{white-space:pre-wrap;word-break:break-word;font:13px/1.45 ui-monospace,Menlo
 summary{cursor:pointer;font-weight:800;margin-top:12px}
 .tiny{display:flex;gap:8px;align-items:center;font-weight:600;font-size:.88rem;color:var(--soft);margin:14px 0 0;cursor:pointer}
 .tiny input{width:18px;height:18px;accent-color:var(--hi)}
-.opt{display:flex;gap:10px;width:100%;text-align:left;justify-content:flex-start;border-radius:var(--r);margin-top:10px;font-weight:600;background:var(--card);color:var(--text);padding:12px 14px;min-height:48px}
+.opt{display:flex;gap:10px;width:100%;text-align:center;justify-content:center;align-items:center;border-radius:var(--r);margin-top:10px;font-weight:600;background:var(--card);color:var(--text);padding:12px 14px;min-height:48px}
 .opt:hover{background:var(--tint)}
 .opt:disabled{cursor:default;color:var(--text)}
 .opt.good{border-color:var(--teal);box-shadow:inset 0 0 0 2px var(--teal)}
@@ -107,7 +108,7 @@ input.grow{flex:1;min-width:0}
 .ed{display:flex;gap:10px;align-items:center;margin-top:8px}
 .ed input[type=radio]{width:24px;height:24px;accent-color:var(--hi);flex:none}
 input[type=range]{width:100%;accent-color:var(--hi);height:32px}
-.qtext{font-size:1.25rem;line-height:2.1;margin:12px 0}
+.qtext{font-size:1.25rem;line-height:2.1;margin:12px 0;text-align:center}
 button.tk{min-height:0;padding:2px 4px;border:0;border-radius:6px;background:var(--tint);color:var(--text);font-weight:600;font-size:inherit;line-height:inherit;display:inline-block}
 button.tk:hover{background:var(--hover)}
 button.tk.on,.grp button.tk.on{background:var(--hi);color:var(--onhi)}
@@ -121,10 +122,11 @@ sup.bang{color:var(--bad);font-weight:800;margin-left:1px}
 #sheets{display:none}
 @page{size:letter;margin:0}
 @media print{
-  body.print-cards{background:#fff !important;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body.print-cards{background:#fff !important;background-image:none !important;color:#000;padding:0 !important;min-height:0 !important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   body.print-cards main,body.print-cards .toast{display:none !important}
   body.print-cards #sheets{display:block}
-  .sheet{width:8.5in;height:11in;padding:.5in;box-sizing:border-box;display:grid;grid-template-columns:3.75in 3.75in;grid-template-rows:repeat(4,2.5in);break-after:page;page-break-after:always}
+  .sheet{width:8.5in;height:10.98in;padding:.5in .5in 0;overflow:hidden;box-sizing:border-box;display:grid;grid-template-columns:3.75in 3.75in;grid-template-rows:repeat(4,2.5in);break-inside:avoid}
+  .sheet + .sheet{break-before:page;page-break-before:always}
   .fc{border:1px dashed #777;background:#fff;color:#000;display:flex;align-items:center;justify-content:center;text-align:center;padding:.2in;overflow:hidden;box-sizing:border-box}
   .fc.empty{border:0}
   .fc.f div{font:800 22pt/1.15 'Bricolage Grotesque',Nunito,sans-serif;overflow-wrap:anywhere}
@@ -138,7 +140,7 @@ button:disabled{opacity:.45;cursor:not-allowed;filter:grayscale(1)}
 .term{font-size:1.8rem;margin:2px 0 8px;overflow-wrap:anywhere}
 .ok{color:var(--teal);font-weight:700}
 .fb p{margin:6px 0}
-@media (prefers-reduced-motion:no-preference){.card{animation:pop .18s ease-out}@keyframes pop{from{transform:translateY(4px);opacity:.6}}}
+@media (prefers-reduced-motion:no-preference){.toast{animation:tfade var(--td,3.2s) ease-out forwards}@keyframes tfade{0%{opacity:0}8%{opacity:1}70%{opacity:1}100%{opacity:0}}.card{animation:pop .18s ease-out}@keyframes pop{from{transform:translateY(4px);opacity:.6}}}
 </style>
 </head>
 <body>
@@ -176,11 +178,11 @@ const $ = s => document.querySelector(s);
 const esc = t => String(t).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let view = 'home';           // 'home' or a step id
 let toastTimer;
-function toast(msg){
+function toast(msg, small){
   clearTimeout(toastTimer);
   document.querySelectorAll('.toast').forEach(n=>n.remove());
-  const el = document.createElement('div'); el.className='toast'; el.setAttribute('role','status'); el.textContent=msg;
-  document.body.appendChild(el); toastTimer=setTimeout(()=>el.remove(),3200);
+  const el = document.createElement('div'); el.className='toast'+(small?' sm':''); el.style.setProperty('--td', small?'1.6s':'3.2s'); el.setAttribute('role','status'); el.textContent=msg;
+  document.body.appendChild(el); toastTimer=setTimeout(()=>el.remove(), small?1600:3200);
 }
 /* Content to study from: a loaded file (never modified) or the student's own build. */
 const src = () => (S.from==='template' && S.base) ? S.base : S;
@@ -282,6 +284,7 @@ function placeholder(id){
   return `<p class="muted"><b>Activity goes here.</b> This is the frame every step shares. The buttons below mark it done or skip it, and the next step unlocks either way.</p>`;
 }
 function bindStep(id){
+  if(id in PASTE) PASTE[id] = false; pasteArmed = null;
   $('#back').onclick = () => { if(id==='blank' && st(id)!=='done' && S.data.blank.length<MIN) return nudge('back'); go('home'); };
   const d = $('#done'); if(d) d.onclick = () => { if(id==='blank' && st(id)!=='done' && S.data.blank.length<MIN) return nudge('done'); const g = st(id)!=='done' ? gate(id) : ''; if(g){ toast(g); return; } setStatus(id,'done'); go('home'); };
   if(id==='autopsy'){ AP={phase:'pick',fin:0}; bindAutopsy(); renderAutopsy(); }
@@ -340,6 +343,30 @@ async function copyText(t){
   try{ ok = document.execCommand('copy'); }catch(e){} ta.remove(); return ok;
 }
 
+/* After a prompt is copied, the student leaves to paste it into an AI. When they come back, hide the copy step and open the paste box. */
+const PASTE = {quiz:false, blank:false, taboo:false, autopsy:false};
+let pasteArmed = null, pasteAway = false;
+async function copyToast(text, okMsg, failMsg, key){
+  const ok = await copyText(text);
+  if(ok){ toast(okMsg, true); if(key){ pasteArmed = key; pasteAway = false; } } else toast(failMsg);
+  return ok;
+}
+function pasteBack(){
+  if(!pasteArmed || !pasteAway) return;
+  const k = pasteArmed; pasteArmed = null; pasteAway = false;
+  const live = {quiz:()=>view==='quiz' && QS && QS.phase==='setup', blank:()=>view==='blank', taboo:()=>view==='taboo', autopsy:()=>view==='autopsy' && AP.phase==='pick'}[k];
+  if(!live()) return;
+  const id = {quiz:'#paste', blank:'#bpaste', taboo:'#tpaste', autopsy:'#apaste'}[k], old = $(id), keep = old ? old.value : '';
+  PASTE[k] = true;
+  ({quiz:renderQuiz, blank:renderBlank, taboo:renderTaboo, autopsy:renderAutopsy})[k]();
+  const ta = $(id); if(!ta) return;
+  if(keep) ta.value = keep;
+  ta.scrollIntoView({block:'center'}); ta.focus({preventScroll:true});
+}
+document.addEventListener('visibilitychange', () => { if(document.hidden){ if(pasteArmed) pasteAway = true; } else pasteBack(); });
+window.addEventListener('blur', () => { if(pasteArmed) pasteAway = true; });
+window.addEventListener('focus', pasteBack);
+
 function qSetup(){ return `
   <h3>Set up your Pre-Quiz</h3>
   <label for="fn" style="margin-top:12px">What's the full name for this unit or topic, according to your instructor?</label>
@@ -347,11 +374,12 @@ function qSetup(){ return `
   <p class="muted" style="font-size:.9rem;margin:4px 0 0">Check your syllabus or the board. Leave it blank to use "${esc(S.topic)}".</p>
   <label class="tiny"><input type="checkbox" id="lost" ${S.lost?'checked':''}> I'm REALLY lost. I don't know</label>
   <p class="note" id="lostnote" ${S.lost?'':'hidden'}>That is OK. The questions will start with the basics.</p>
-  <h3 style="margin-top:22px">1. Copy this prompt</h3>
+  ${PASTE.quiz ? `<p class="muted" style="margin-top:22px"><button class="link" data-act="copy">Copy the prompt again</button></p>
+  <h3 style="margin-top:8px">Paste the AI's answer</h3>` : `<h3 style="margin-top:22px">1. Copy this prompt</h3>
   <p>Paste it into your favorite AI app or website, then come back here.</p>
   <div class="row" style="margin-top:8px"><button data-act="copy">Copy prompt</button></div>
   <details><summary>See the prompt</summary><pre id="pv">${esc(quizPrompt())}</pre></details>
-  <h3 style="margin-top:22px">2. Paste the AI's answer</h3>
+  <h3 style="margin-top:22px">2. Paste the AI's answer</h3>`}
   <textarea id="paste" rows="5" placeholder="Paste the whole reply here"></textarea>
   <p class="err" id="err" role="alert"></p>
   <div class="row"><button data-act="load">Load my quiz</button>${hasQuiz()?'<button class="ghost" data-act="menu">Cancel</button>':''}</div>`; }
@@ -362,12 +390,13 @@ const qMenu = () => `
 const qEmpty = () => `<h3>No quiz in this file</h3><p>The file you loaded does not include quiz questions. Use "Skip for now" below and move on.</p>`;
 const qGuess = () => `
   <p class="muted">Round ${QS.round+1} of 3: ${ROUNDS[QS.round].n}</p>
+  ${QS.round===2?'<p class="note">Heads up: Quiz B has new questions on the same concepts, but they are more complex versions.</p>':''}
   <h3>Out of 5, how many will you get right?</h3>
   <div class="row">${[0,1,2,3,4,5].map(n=>`<button class="ghost num" data-act="guess" data-n="${n}">${n}</button>`).join('')}</div>`;
 function qAsk(){
   const it = QS.items[QS.i], done = QS.picked!==null;
-  return `<p class="muted">Round ${QS.round+1}, question ${QS.i+1} of 5</p>
-  <h3 style="font-size:1.25rem">${esc(it.q)}</h3>
+  return `<p class="muted" style="text-align:center">Round ${QS.round+1}, question ${QS.i+1} of 5</p>
+  <h3 style="font-size:1.25rem;text-align:center">${esc(it.q)}</h3>
   ${it.opts.map((o,j)=>`<button class="opt ${done?(o.ok?'good':j===QS.picked?'bad':''):''}" data-act="pick" data-j="${j}" ${done?'disabled':''}><b>${'ABCD'[j]}</b><span>${esc(o.t)}${done&&o.ok?' &#10003;':''}${done&&!o.ok&&j===QS.picked?' &#10007;':''}</span></button>`).join('')}
   ${done?`<p class="note"><b>${it.opts[QS.picked].ok?'Correct.':'Not quite.'}</b> ${esc(it.why)}</p>
   <div class="row"><button data-act="next">${QS.i<4?'Next question':'See my score'}</button></div>`:''}`;
@@ -388,18 +417,18 @@ function renderQuiz(){
 }
 function bindQuiz(){
   const el = $('#body');
-  el.oninput = e => { if(e.target.id==='fn'){ S.fullName=e.target.value; save(); $('#pv').textContent=quizPrompt(); } };
-  el.onchange = e => { if(e.target.id==='lost'){ S.lost=e.target.checked; save(); $('#lostnote').hidden=!S.lost; $('#pv').textContent=quizPrompt(); } };
+  el.oninput = e => { if(e.target.id==='fn'){ S.fullName=e.target.value; save(); const pv=$('#pv'); if(pv) pv.textContent=quizPrompt(); } };
+  el.onchange = e => { if(e.target.id==='lost'){ S.lost=e.target.checked; save(); $('#lostnote').hidden=!S.lost; const pv=$('#pv'); if(pv) pv.textContent=quizPrompt(); } };
   el.onclick = async e => {
     const b = e.target.closest('[data-act]'); if(!b) return;
     const act = b.dataset.act;
-    if(act==='copy'){ toast(await copyText(quizPrompt()) ? 'Prompt copied. Now paste it into your AI.' : 'Could not copy. Open "See the prompt" and copy it by hand.'); return; }
+    if(act==='copy'){ await copyToast(quizPrompt(), 'Prompt copied. Now paste it into your AI.', 'Could not copy. Open "See the prompt" and copy it by hand.', 'quiz'); return; }
     if(act==='load'){
-      try{ S.data.quiz = parseQuiz($('#paste').value); save(); QS={phase:'menu'}; }
+      try{ S.data.quiz = parseQuiz($('#paste').value); save(); QS={phase:'menu'}; PASTE.quiz=false; }
       catch(err){ $('#err').textContent = typeof err==='string' ? err : 'Could not read that. Paste the AI\'s whole reply.'; return; }
     }
-    else if(act==='menu') QS={phase:'menu'};
-    else if(act==='redo') QS={phase:'setup'};
+    else if(act==='menu'){ QS={phase:'menu'}; PASTE.quiz=false; }
+    else if(act==='redo'){ QS={phase:'setup'}; PASTE.quiz=false; }
     else if(act==='start') QS={phase:'guess', round:0, guesses:[], scores:[]};
     else if(act==='guess'){
       const R = ROUNDS[QS.round]; QS.guesses.push(+b.dataset.n); QS.i=0; QS.picked=null; QS.score=0;
@@ -429,7 +458,7 @@ function renderBlank(){
   <p class="muted">${n} ${n===1?'word':'words'}. ${n<MIN?'Get to at least '+MIN+'. More is better.':'Nice. Keep going if you can think of more.'}</p>`;
   if(n>=MIN) h += `<div class="row"><button class="ghost" data-act="aip">Copy a prompt to check what I missed</button>${tpl&&ref.length?'<button class="ghost" data-act="cmp">Compare with the file\'s list</button>':''}</div>`;
   if(n>=MIN){
-    h += `<details${BP.missed.length||BP.flag.length?' open':''}><summary>Paste the AI's answer</summary><textarea id="bpaste" rows="4" placeholder="Paste the whole reply here" style="margin-top:8px"></textarea><p class="err" id="bperr" role="alert"></p><div class="row" style="margin-top:0"><button class="ghost" data-act="bread">Read the AI's answer</button></div></details>`;
+    h += `<details${BP.missed.length||BP.flag.length||PASTE.blank?' open':''}><summary>Paste the AI's answer</summary><textarea id="bpaste" rows="4" placeholder="Paste the whole reply here" style="margin-top:8px"></textarea><p class="err" id="bperr" role="alert"></p><div class="row" style="margin-top:0"><button class="ghost" data-act="bread">Read the AI's answer</button></div></details>`;
     const miss = BP.missed.filter(m=>!w.some(x=>x.toLowerCase()===m.toLowerCase()));
     if(miss.length) h += `<h3 style="margin-top:18px">Words you may have missed</h3><p class="muted">Tap a word to add it to your list.</p><div class="chips">${miss.map(m=>`<button class="chip add" data-act="addm" data-m="${esc(m)}">+ ${esc(m)}</button>`).join('')}</div>`;
     if(w.some(x=>BP.flag.includes(x.toLowerCase()))) h += `<p class="note" style="margin-top:14px"><b>Check these.</b> The AI thinks the words marked ? may belong to a different unit. Look in your notes, and tap a word to remove it if it does not belong.</p>`;
@@ -478,7 +507,7 @@ function bindBlank(){
       const t = ['I am a US high school student studying: '+quizName()+'.','Here is my brain-dump of keywords and ideas I think will be on the test:',S.data.blank.join(', '),'',
         'Do two things. (1) List up to 8 important keywords or concepts that a test on this topic would likely include that are NOT on my list. (2) Check my list and name any words that do not seem to belong to this topic, for example because they come from a different unit. Use keywords or short phrases only, with no definitions, so I can look things up myself.','',
         'Put your whole reply in one code block so I can copy it with one tap. Use exactly this format and nothing else:','MISSED: word one; word two; word three','DOES NOT FIT: word one; word two (write NONE if every word fits)'].join('\n');
-      toast(await copyText(t) ? 'Prompt copied. Paste it into your AI.' : 'Could not copy on this browser.');
+      await copyToast(t, 'Prompt copied. Paste it into your AI.', 'Could not copy on this browser.', 'blank');
     }
   };
 }
@@ -566,7 +595,7 @@ function renderTaboo(){
   <div class="row"><button class="ghost" data-act="prev" ${TB.i?'':'disabled'}>Previous term</button><button data-act="next" ${TB.i<act.length-1?'':'disabled'}>Next term</button></div>
   <div class="row" style="margin-top:6px"><button class="link" data-act="tskip">Some ideas don't work for Taboo. Skip this term</button></div>
   ${Object.values(tb()).some(v=>v&&v.text&&v.text.trim())?`<div class="row"><button class="ghost" data-act="aip">Copy my explanations for an AI to check</button></div>
-  <details><summary>Paste the AI's answer</summary><textarea id="tpaste" rows="4" placeholder="Paste the whole reply here" style="margin-top:8px"></textarea><p class="err" id="terr" role="alert"></p><div class="row" style="margin-top:0"><button class="ghost" data-act="tload">Add the AI's feedback</button></div></details>`:''}`;
+  <details${PASTE.taboo?' open':''}><summary>Paste the AI's answer</summary><textarea id="tpaste" rows="4" placeholder="Paste the whole reply here" style="margin-top:8px"></textarea><p class="err" id="terr" role="alert"></p><div class="row" style="margin-top:0"><button class="ghost" data-act="tload">Add the AI's feedback</button></div></details>`:''}`;
 }
 function bindTaboo(){
   const el = $('#body');
@@ -585,12 +614,12 @@ function bindTaboo(){
     else if(act==='tload'){
       const n = parseTabooAi($('#tpaste').value);
       if(!n){ $('#terr').textContent = 'Could not match any terms. Ask the AI to use the exact format.'; return; }
-      save(); toast(n+' explanation'+(n===1?'':'s')+' updated. They will show on your flashcards.'); renderTaboo();
+      save(); PASTE.taboo=false; toast(n+' explanation'+(n===1?'':'s')+' updated. They will show on your flashcards.'); renderTaboo();
     }
     else if(act==='aip'){
       const rows = tabooTerms().filter(t=>tb()[t] && tb()[t].text.trim()).map(t=>'Term: '+t+'\nMy explanation: '+tb()[t].text.trim());
       const prompt = ['I am a US high school student studying: '+quizName()+'.','For each term below I explained it in my own words without using the term. Check each explanation. Keep every answer short and do not just rewrite my explanation.','','Put your whole reply in one code block so I can copy it with one tap. Use exactly this format, one block per term, and nothing else:','TERM: the term exactly as I wrote it','VERDICT: Accurate, Partly right, or Not right','FIX: one short sentence on what is missing or wrong (write none if nothing)','OTHER WORDINGS: two other ways a test might word the same idea, separated by semicolons','',rows.join('\n\n')].join('\n');
-      toast(await copyText(prompt) ? 'Copied. Paste it into your AI.' : 'Could not copy on this browser.');
+      await copyToast(prompt, 'Copied. Paste it into your AI.', 'Could not copy on this browser.', 'taboo');
     }
   };
 }
@@ -676,8 +705,8 @@ function renderMkQuiz(){
     $('#body').innerHTML = `<h3>${R.score} of ${R.items.length} right</h3><div class="row"><button data-act="again">Take it again</button><button class="ghost" data-act="back">Back to my questions</button></div>`; return;
   }
   const it = R.items[R.i], done = R.picked!==null;
-  $('#body').innerHTML = `<p class="muted">Question ${R.i+1} of ${R.items.length}</p>
-  <h3 style="font-size:1.25rem">${esc(it.q)}</h3>
+  $('#body').innerHTML = `<p class="muted" style="text-align:center">Question ${R.i+1} of ${R.items.length}</p>
+  <h3 style="font-size:1.25rem;text-align:center">${esc(it.q)}</h3>
   ${it.opts.map((o,j)=>`<button class="opt ${done?(o.ok?'good':j===R.picked?'bad':''):''}" data-act="pick" data-j="${j}" ${done?'disabled':''}><b>${'ABCD'[j]}</b><span>${esc(o.t)}${done&&o.ok?' &#10003;':''}${done&&!o.ok&&j===R.picked?' &#10007;':''}</span></button>`).join('')}
   ${done?`<p class="note"><b>${it.opts[R.picked].ok?'Correct.':'Not quite.'}</b> ${esc(it.why)}</p><div class="row"><button data-act="nq">${R.i<R.items.length-1?'Next question':'See score'}</button></div>`:''}`;
 }
@@ -720,7 +749,7 @@ function bindMake(){
     else if(act==='aip'){
       const rows = mkDone().map((x,i)=>'Question '+(i+1)+': '+x.q+'\n'+x.c.map((c,j)=>'ABCD'[j]+') '+c).join('\n')+'\nMy answer: '+'ABCD'[x.a]+(x.why.trim()?'\nMy rationale: '+x.why.trim():''));
       const prompt = ['I am a US high school student studying: '+quizName()+'.','I wrote these multiple-choice questions to study. For each one tell me: (1) is the answer I marked really correct, (2) could any other choice also be right, (3) is at least one wrong answer believable, and (4) how could I make it harder without making it unfair. Keep each answer short.','',rows.join('\n\n')].join('\n');
-      toast(await copyText(prompt) ? 'Copied. Paste it into your AI.' : 'Could not copy on this browser.'); return;
+      await copyToast(prompt, 'Copied. Paste it into your AI.', 'Could not copy on this browser.'); return;
     }
     renderMake();
   };
@@ -814,9 +843,9 @@ function renderAutopsy(){
     el.innerHTML = `<p class="note">Take a question apart before you answer it. Skimmers read the vocabulary and miss the small words that change the answer.</p>
     <h3 style="margin-top:16px">Pick a question</h3>
     ${pool.length ? pool.map((p,i)=>`<button class="opt" data-act="ap" data-i="${i}"><span>${esc(p.x.q.length>90?p.x.q.slice(0,90)+'\u2026':p.x.q)}<br><small class="muted">${p.tag}</small></span></button>`).join('') : '<p class="muted">No questions yet. Ask an AI for some below.</p>'}
-    <details><summary>Get tougher questions from an AI</summary>
-    <p class="muted">Copy the prompt, paste it into your AI, then paste its answer here.</p>
-    <div class="row" style="margin-top:6px"><button class="ghost" data-act="aiq">Copy prompt</button></div>
+    <details${PASTE.autopsy?' open':''}><summary>Get tougher questions from an AI</summary>
+    ${PASTE.autopsy ? `<p class="muted">Paste the AI's answer here. <button class="link" data-act="aiq">Copy the prompt again</button></p>` : `<p class="muted">Copy the prompt, paste it into your AI, then paste its answer here.</p>
+    <div class="row" style="margin-top:6px"><button class="ghost" data-act="aiq">Copy prompt</button></div>`}
     <textarea id="apaste" rows="4" placeholder="Paste the whole reply here" style="margin-top:10px"></textarea>
     <p class="err" id="aperr" role="alert"></p>
     <div class="row"><button class="ghost" data-act="aiload">Add these questions</button></div></details>
@@ -853,10 +882,10 @@ function bindAutopsy(){
     else if(act==='pick'){ C.picked = +b.dataset.j; AP.phase='r'; }
     else if(act==='next') AP.phase='pick';
     else if(act==='askip'){ const w = apSkipped(); w.forEach(x=>S.data.blank.push(x)); save(); toast(w.length+' word'+(w.length===1?'':'s')+' added. Find them on your Blank Page and in Taboo.'); }
-    else if(act==='amai'){ toast(await copyText(apMarkPrompt()) ? 'Copied. Paste it into your AI.' : 'Could not copy on this browser.'); return; }
+    else if(act==='amai'){ await copyToast(apMarkPrompt(), 'Copied. Paste it into your AI.', 'Could not copy on this browser.'); return; }
     else if(act==='aiq'){
       const t = ['I am a US high school student studying: '+quizName()+'.','Write 3 hard multiple-choice questions on different parts of this topic, for practicing careful reading.','- Each question has 4 choices and exactly one right answer.','- Each question has one extra sentence of background that is not needed to answer it. Put that exact sentence in the "fluff" field.','- Each question uses a qualifier word such as "not", "except", "before", or "always" that careless readers miss, and has at least one tempting wrong answer.','','Reply with ONLY one JSON code block and no other text, in exactly this shape. Do not put letters inside the choices. "answer" is A, B, C, or D.','{"questions":[{"q":"...","choices":["...","...","...","..."],"answer":"B","why":"one sentence","trap":"...","fluff":"..."}]}'].join('\n');
-      toast(await copyText(t) ? 'Prompt copied. Paste it into your AI.' : 'Could not copy on this browser.'); return;
+      await copyToast(t, 'Prompt copied. Paste it into your AI.', 'Could not copy on this browser.', 'autopsy'); return;
     }
     else if(act==='aiload'){
       try{
@@ -865,7 +894,7 @@ function bindAutopsy(){
         let o; try{ o = JSON.parse(txt.slice(a,z+1)); }catch(x){ throw 'That reply is cut off or changed. Ask the AI to send it again.'; }
         const qs = (Array.isArray(o.questions)?o.questions:[]).slice(0,5).map(x=>cleanQ({q:x&&x.q, c:x&&x.choices, a:'ABCD'.indexOf(String((x&&x.answer)||'').trim().toUpperCase().charAt(0)), why:x&&x.why, trap:x&&x.trap, fluff:x&&x.fluff}));
         if(!qs.length || qs.some(q=>!q)) throw 'Those questions are not set up right. Ask the AI to follow the shape exactly.';
-        S.data.autopsy = (Array.isArray(S.data.autopsy)?S.data.autopsy:[]).concat(qs); save(); toast(qs.length+' questions added.');
+        S.data.autopsy = (Array.isArray(S.data.autopsy)?S.data.autopsy:[]).concat(qs); save(); PASTE.autopsy=false; toast(qs.length+' questions added.');
       }catch(err){ $('#aperr').textContent = typeof err==='string' ? err : 'Could not read that.'; return; }
     }
     renderAutopsy();
