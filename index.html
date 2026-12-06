@@ -210,6 +210,11 @@ function welcome(){
     <input id="topic" type="text" maxlength="80" placeholder="Example: Genetics unit, or Chapter 5 Civil War" autocomplete="off">
     <div class="row"><button id="start">Start studying</button></div>
   </div>
+  <div class="card" id="unitcard" hidden>
+    <h3>Pick a unit</h3>
+    <p class="muted">Tap a unit to load it and jump right in.</p>
+    <div class="row" id="unitlist"></div>
+  </div>
   <div class="card">
     <h3>Got a StudyBuddy file from a friend or teacher?</h3>
     <p class="muted">Load it and jump right in.</p>
@@ -228,6 +233,7 @@ function bindWelcome(){
   $('#start').onclick = go1;
   $('#topic').onkeydown = e => { if(e.key==='Enter') go1(); };
   $('#file').onchange = importFile;
+  fillUnits();
   $('#loadcode').onclick = () => { if(!loadPack($('#code').value)) $('#codeerr').textContent = 'That is not a StudyBuddy code. Paste everything from the email or message.'; };
 }
 
@@ -1110,19 +1116,30 @@ function confirmDlg(title, msg, yes, onYes){
   d.onclose = () => { d.remove(); if(go) onYes(); };
   d.showModal();
 }
-async function handleLink(){
-  const m = new URLSearchParams(location.search).get('unit'); if(!m) return;
-  history.replaceState(null, '', location.pathname);
-  const name = m.trim();
+async function loadUnit(name){
+  name = String(name||'').trim();
   if(!/^[\w\- ]{1,60}$/.test(name)){ toast('That unit link is not valid.'); return; }
   let text; try{ const r = await fetch('units/'+encodeURIComponent(name)+'.json'); if(!r.ok) throw 0; text = await r.text(); }
   catch(e){ toast('Could not find that unit. Check the link.'); return; }
   const n = buildPack(text); if(!n){ toast('That unit file could not be read.'); return; }
-  if(S.topic && S.from==='template' && S.topic===n.topic){ toast('Welcome back. Your work on "'+S.topic+'" is still here.'); return; }
+  if(S.topic && S.from==='template' && S.topic===n.topic){ toast('Welcome back. Your work on "'+S.topic+'" is still here.'); view='home'; render(); return; }
   const apply = () => { S = n; QS = null; save(); view = 'home'; render(); window.scrollTo(0,0); };
   const work = S.topic && (Object.keys(S.status).length || S.data.blank.length) && !(S.sharedSnap && S.sharedSnap===JSON.stringify(S.data));
   if(!work) return apply();
   confirmDlg('Load "'+n.topic+'"?', 'This replaces the unit you are working on. Your current work on this device will be cleared.', 'Yes, load it', apply);
+}
+function handleLink(){
+  const m = new URLSearchParams(location.search).get('unit'); if(!m) return;
+  history.replaceState(null, '', location.pathname);
+  return loadUnit(m);
+}
+/* The welcome screen lists every unit named in units/index.json: [{"id":"genetics","title":"Genetics","desc":"..."}] */
+async function fillUnits(){
+  let list; try{ const r = await fetch('units/index.json'); if(!r.ok) throw 0; list = await r.json(); }catch(e){ return; }
+  const box = $('#unitlist'), card = $('#unitcard'); if(!box || !card || !Array.isArray(list) || !list.length) return;
+  box.innerHTML = list.map(u => `<button data-unit="${esc(u.id)}" title="${esc(u.desc||'')}">${esc(u.title||u.id)}</button>`).join('');
+  box.onclick = e => { const id = e.target.dataset && e.target.dataset.unit; if(id) loadUnit(id); };
+  card.hidden = false;
 }
 function importFile(e){
   const f = e.target.files[0]; if(!f) return;

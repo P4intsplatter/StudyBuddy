@@ -1,0 +1,244 @@
+{
+ "studybuddy": 1,
+ "topic": "Genetics",
+ "fullName": "Unit 06 - Meiosis and Genetics",
+ "data": {
+  "quiz": {
+   "a": [
+    {
+     "q": "What is the main purpose of meiosis?",
+     "c": [
+      "To produce two identical body cells",
+      "To produce four genetically different sex cells with half the usual number of chromosomes",
+      "To repair damaged chromosomes",
+      "To produce identical copies of all chromosomes"
+     ],
+     "a": 1,
+     "why": "Meiosis produces four genetically different haploid cells, each with half the original number of chromosomes.",
+     "trap": "Mitosis produces two identical body cells.",
+     "fluff": ""
+    },
+    {
+     "q": "What is crossing over during meiosis?",
+     "c": [
+      "The separation of sister chromatids",
+      "The duplication of DNA before cell division",
+      "The exchange of DNA between homologous chromosomes",
+      "The division of the cytoplasm into two cells"
+     ],
+     "a": 2,
+     "why": "Crossing over occurs when homologous chromosomes exchange matching sections of DNA, creating new combinations of genes.",
+     "trap": "Separation of sister chromatids.",
+     "fluff": ""
+    },
+    {
+     "q": "What are homologous chromosomes?",
+     "c": [
+      "A pair of chromosomes that carry the same genes in the same locations, with one inherited from each parent",
+      "Two identical copies of a chromosome made during DNA replication",
+      "Chromosomes that contain only dominant alleles",
+      "Chromosomes found only in reproductive cells"
+     ],
+     "a": 0,
+     "why": "Homologous chromosomes carry the same types of genes at corresponding locations, with one chromosome inherited from each parent.",
+     "trap": "Sister chromatids are identical copies of a chromosome.",
+     "fluff": ""
+    },
+    {
+     "q": "What is the difference between genotype and phenotype?",
+     "c": [
+      "Genotype describes physical traits, while phenotype describes chromosome number",
+      "Genotype describes dominant alleles, while phenotype describes recessive alleles",
+      "Genotype describes inherited traits, while phenotype describes mutations",
+      "Genotype describes an organism's allele combination, while phenotype describes its observable traits"
+     ],
+     "a": 3,
+     "why": "Genotype refers to the alleles an organism carries, while phenotype refers to the traits that can be observed.",
+     "trap": "Confusing an organism's genetic makeup with its observable characteristics.",
+     "fluff": ""
+    },
+    {
+     "q": "What is the law of independent assortment?",
+     "c": [
+      "Offspring always inherit identical alleles from both parents",
+      "Alleles of different genes can be distributed into gametes independently of one another",
+      "Dominant alleles always separate before recessive alleles",
+      "All genes are inherited together on the same chromosome"
+     ],
+     "a": 1,
+     "why": "Independent assortment means that alleles of different genes can be distributed independently into gametes during meiosis.",
+     "trap": "The belief that all genes are inherited together.",
+     "fluff": ""
+    }
+   ],
+   "b": [
+    {
+     "q": "A cell begins with 46 chromosomes and undergoes the type of cell division that produces eggs or sperm. Which result should you expect when the process is complete?",
+     "c": [
+      "Two identical cells, each with 46 chromosomes",
+      "Four identical cells, each with 46 chromosomes",
+      "Four genetically different cells, each with 23 chromosomes",
+      "Two genetically different cells, each with 23 chromosomes"
+     ],
+     "a": 2,
+     "why": "Meiosis produces four genetically different cells with half the original chromosome number.",
+     "trap": "Confusing meiosis with mitosis.",
+     "fluff": "The human body contains many different types of specialized cells."
+    },
+    {
+     "q": "While reproductive cells are being formed, matching chromosomes from the mother and father pair up and exchange sections of their DNA. What is this process called?",
+     "c": [
+      "Crossing over",
+      "DNA replication",
+      "Independent assortment",
+      "Fertilization"
+     ],
+     "a": 0,
+     "why": "Crossing over is the exchange of DNA sections between homologous chromosomes during meiosis.",
+     "trap": "Independent assortment also creates genetic variation, but it involves the distribution of chromosomes.",
+     "fluff": ""
+    },
+    {
+     "q": "A student examines a pair of chromosomes, one inherited from each parent. Both chromosomes contain genes for the same characteristics in matching locations, although the versions of those genes may differ. What are these chromosomes called?",
+     "c": [
+      "Sister chromatids",
+      "Mutated chromosomes",
+      "Sex chromosomes",
+      "Homologous chromosomes"
+     ],
+     "a": 3,
+     "why": "Homologous chromosomes carry the same genes at corresponding locations, even when their alleles differ.",
+     "trap": "Sister chromatids are copies of the same chromosome.",
+     "fluff": "Chromosomes are made of DNA wrapped around proteins."
+    },
+    {
+     "q": "Two plants have different combinations of alleles for flower color. One plant has purple flowers and another has white flowers. A scientist records both the alleles each plant carries and the flower colors they display. Which statement correctly describes these two observations?",
+     "c": [
+      "The flower colors are genotypes, and the alleles are phenotypes",
+      "The allele combinations are genotypes, and the flower colors are phenotypes",
+      "Both observations describe genotypes",
+      "Both observations describe phenotypes"
+     ],
+     "a": 1,
+     "why": "Genotype describes the allele combination, while phenotype describes the observable characteristic.",
+     "trap": "Switching the definitions of genotype and phenotype.",
+     "fluff": ""
+    },
+    {
+     "q": "A reproductive cell receives one chromosome from each homologous pair during meiosis. The chromosome it receives for one gene does not determine which chromosome it receives for a different gene on another chromosome pair. Which genetic principle does this demonstrate?",
+     "c": [
+      "Dominance",
+      "Crossing over",
+      "Independent assortment",
+      "Incomplete dominance"
+     ],
+     "a": 2,
+     "why": "Independent assortment allows different chromosome pairs to be distributed into gametes independently of one another.",
+     "trap": "Crossing over involves exchanging DNA sections rather than independently distributing chromosome pairs.",
+     "fluff": ""
+    }
+   ]
+  },
+  "blank": [
+   "Meiosis",
+   "Somatic cell",
+   "Reproductive cell",
+   "Crossing over",
+   "Punnett Squares",
+   "Karyotype",
+   "Trisomy",
+   "Nondisjunction",
+   "Gamete",
+   "Heritable/inherited",
+   "Homozygous",
+   "Heterozygous",
+   "Homologous Chromosomes",
+   "Haploid",
+   "Diploid"
+  ],
+  "taboo": {
+   "Meiosis": {
+    "text": "The type of cell division that makes 4 genetically unique cells.",
+    "ai": {
+     "verdict": "Partly right",
+     "fix": "Include that each resulting cell has half the original number of chromosomes.",
+     "alt": [
+      "What type of cell division produces four haploid cells?",
+      "Which process produces genetically different gametes?"
+     ]
+    }
+   },
+   "Somatic cell": {
+    "text": "Relates to the body. It is not passed down.",
+    "ai": {
+     "verdict": "Partly right",
+     "fix": "These are body cells, but they are not passed down to offspring; the mutations in them generally are not inherited.",
+     "alt": [
+      "What type of cells make up most of the body?",
+      "Which cells are not involved in producing gametes?"
+     ]
+    }
+   },
+   "Reproductive cell": {
+    "text": "Related to making new organisms. These are passed down.",
+    "ai": {
+     "verdict": "Partly right",
+     "fix": "Reproductive cells produce gametes, but gametes are the cells that actually contribute DNA to offspring.",
+     "alt": [
+      "What type of cells are involved in sexual reproduction?",
+      "Which cells produce sperm or eggs?"
+     ]
+    }
+   },
+   "Crossing over": {
+    "text": "The trading of genes from one chromosome to another.",
+    "ai": {
+     "verdict": "Partly right",
+     "fix": "It is specifically the exchange of matching DNA segments between homologous chromosomes, not entire genes between any chromosomes.",
+     "alt": [
+      "What process exchanges DNA between paired homologous chromosomes?",
+      "How do homologous chromosomes exchange genetic material during meiosis?"
+     ]
+    }
+   },
+   "Punnett Squares": {
+    "text": "The four boxes thing! Shows the percentage of probabilities for different combinations of alleles from parents",
+    "ai": {
+     "verdict": "Accurate",
+     "fix": "",
+     "alt": [
+      "How can you predict possible offspring genotypes?",
+      "What diagram shows the probability of inherited allele combinations?"
+     ]
+    }
+   },
+   "Karyotype": {
+    "text": "A picture of all the chromosomes in the nucleus",
+    "ai": {
+     "verdict": "Partly right",
+     "fix": "It is an organized display of chromosomes arranged in matching pairs, usually by size and shape.",
+     "alt": [
+      "What diagram displays an individual's chromosomes in pairs?",
+      "How can scientists examine chromosome number and structure?"
+     ]
+    }
+   },
+   "Trisomy": {
+    "text": "When there are three instead of 2 chromosomes. You're supposed to only have 2",
+    "ai": {
+     "verdict": "Accurate",
+     "fix": "",
+     "alt": [
+      "What condition occurs when an individual has three copies of a particular chromosome?",
+      "What chromosome-number abnormality results in an extra chromosome?"
+     ]
+    }
+   }
+  },
+  "make": [],
+  "autopsy": [],
+  "tabooSkip": [],
+  "tabooN": 7,
+  "makeOk": true
+ }
+}
