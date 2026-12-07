@@ -207,24 +207,24 @@ function welcome(){
   <p class="muted">Just re-reading your notes isn&rsquo;t studying! Use these tools to change how you understand and interact with the information from your classes. Each session should be quick enough to do while you wait for a ride, eat breakfast, or even in the car on the way to school.</p>
   <div class="card" id="unitcard" hidden>
     <h3>Pick a premade unit&rsquo;s StudyBuddy Guide:</h3>
-    <p class="muted">Tap a unit to load it and jump right in.</p>
+    <p class="muted">Tap a premade Unit to load, and jump right in.</p>
     <div class="row" id="unitlist"></div>
   </div>
   <h3 id="orsep" style="text-align:center;margin:14px 0" hidden>- OR -</h3>
   <div class="card">
-    <label for="topic">What are you studying?</label>
-    <input id="topic" type="text" maxlength="80" placeholder="Example: Genetics unit, or Chapter 5 Civil War" autocomplete="off">
-    <div class="row"><button id="start">Start studying</button></div>
+    <label for="topic">Start your own guide from scratch: What are you studying?</label>
+    <input id="topic" type="text" maxlength="80" placeholder="Example: Cells and Viruses unit, or Chapter 5 Civil War" autocomplete="off">
+    <div class="row"><button id="start">Start a new StudyBuddy!</button></div>
   </div>
   <div class="card">
     <details><summary style="margin-top:0">Importing a saved file?</summary>
-    <p class="muted">Load it and jump right in.</p>
+    <p class="muted">Load it!</p>
     <div class="row"><label class="btn ghost" for="file" style="margin:0">Load a file</label>
       <input id="file" type="file" accept=".json,application/json" hidden></div>
-    <details><summary>Or paste a code</summary>
-    <textarea id="code" rows="4" placeholder="Paste the code from your email or message here" style="margin-top:8px"></textarea>
+    <details><summary>Or paste the full code</summary>
+    <textarea id="code" rows="4" placeholder="Copy/Paste the full code from your source email or message here" style="margin-top:8px"></textarea>
     <p class="err" id="codeerr" role="alert"></p>
-    <div class="row" style="margin-top:0"><button class="ghost" id="loadcode">Load it</button></div></details>
+    <div class="row" style="margin-top:0"><button class="ghost" id="loadcode">Load it!</button></div></details>
     </details>
   </div>
   <p class="muted" style="font-size:.9rem">Everything stays in this browser on this device. There are no accounts and nothing is sent to a server.</p>`;
