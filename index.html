@@ -205,12 +205,12 @@ function welcome(){
   return `
   <h1><span class="mark">StudyBuddy</span></h1>
   <p class="muted">Just re-reading your notes isn&rsquo;t studying! Use these tools to change how you understand and interact with the information from your classes. Each session should be quick enough to do while you wait for a ride, eat breakfast, or even in the car on the way to school.</p>
-  <p class="muted" style="text-align:center">Begin by entering your topic OR selecting one of the instructor created guides (<b>yellow</b>).</p>
   <div class="card" id="unitcard" hidden>
     <h3>Pick a premade unit&rsquo;s StudyBuddy Guide:</h3>
     <p class="muted">Tap a unit to load it and jump right in.</p>
     <div class="row" id="unitlist"></div>
   </div>
+  <h3 id="orsep" style="text-align:center;margin:14px 0" hidden>- OR -</h3>
   <div class="card">
     <label for="topic">What are you studying?</label>
     <input id="topic" type="text" maxlength="80" placeholder="Example: Genetics unit, or Chapter 5 Civil War" autocomplete="off">
@@ -1141,7 +1141,7 @@ async function fillUnits(){
   const box = $('#unitlist'), card = $('#unitcard'); if(!box || !card || !Array.isArray(list) || !list.length) return;
   box.innerHTML = list.map(u => `<button data-unit="${esc(u.id)}" title="${esc(u.desc||'')}">${esc(u.title||u.id)}</button>`).join('');
   box.onclick = e => { const id = e.target.dataset && e.target.dataset.unit; if(id) loadUnit(id); };
-  card.hidden = false;
+  card.hidden = false; const sep = $('#orsep'); if(sep) sep.hidden = false;
 }
 function importFile(e){
   const f = e.target.files[0]; if(!f) return;
