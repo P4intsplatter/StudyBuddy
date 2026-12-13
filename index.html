@@ -298,7 +298,7 @@ function bindStep(id){
   if(id==='autopsy'){ AP={phase:'pick',fin:0}; bindAutopsy(); renderAutopsy(); }
   if(id==='make'){ MK={i:0,mode:'build'}; bindMake(); renderMake(); }
   if(id==='taboo'){ TB={i:0}; bindTaboo(); renderTaboo(); }
-  if(id==='blank'){ BP={compare:false,missed:[],flag:[]}; bindBlank(); renderBlank(); }
+  if(id==='blank'){ BP={compare:false,missed:[],flag:[],phase:''}; bindBlank(); renderBlank(); }
   if(id==='quiz'){ bindQuiz(); renderQuiz(); }
   const sk = $('#skip'); if(sk) sk.onclick = () => { setStatus(id,'skipped'); toast('Skipped. You can come back to it.'); go('home'); };
 }
@@ -371,6 +371,11 @@ function pasteBack(){
   if(keep) ta.value = keep;
   ta.scrollIntoView({block:'center'}); ta.focus({preventScroll:true});
 }
+/* Pasting into an AI-answer box submits it right away. map = {textareaId: data-act of the button that reads it}. */
+function autoOnPaste(el, map){
+  el.onpaste = e => { const act = map[e.target.id]; if(!act) return;
+    setTimeout(() => { const b = el.querySelector('[data-act="'+act+'"]'); if(b) b.click(); }, 0); };
+}
 document.addEventListener('visibilitychange', () => { if(document.hidden){ if(pasteArmed) pasteAway = true; } else pasteBack(); });
 window.addEventListener('blur', () => { if(pasteArmed) pasteAway = true; });
 window.addEventListener('focus', pasteBack);
@@ -424,7 +429,7 @@ function renderQuiz(){
   $('#body').innerHTML = ({setup:qSetup,empty:qEmpty,menu:qMenu,guess:qGuess,ask:qAsk,result:qResult,summary:qSummary})[QS.phase]();
 }
 function bindQuiz(){
-  const el = $('#body');
+  const el = $('#body'); autoOnPaste(el, {paste:'load'});
   el.oninput = e => { if(e.target.id==='fn'){ S.fullName=e.target.value; save(); const pv=$('#pv'); if(pv) pv.textContent=quizPrompt(); } };
   el.onchange = e => { if(e.target.id==='lost'){ S.lost=e.target.checked; save(); $('#lostnote').hidden=!S.lost; const pv=$('#pv'); if(pv) pv.textContent=quizPrompt(); } };
   el.onclick = async e => {
@@ -455,9 +460,15 @@ function bindQuiz(){
 /* ---------- Blank Page ---------- */
 /* S.data.blank = what the student wrote. For a loaded file, the file's own list (src().data.blank) stays untouched. */
 const MIN = 5;
-let BP = {compare:false, missed:[], flag:[]};
+let BP = {compare:false, missed:[], flag:[], phase:''};
 function renderBlank(){
   const w = S.data.blank, n = w.length, ref = src().data.blank, tpl = S.from==='template', hit = S.data.blankHit||[];
+  if(BP.phase==='flag'){
+    const fl = w.map((t,i)=>({t,i})).filter(o=>BP.flag.includes(o.t.toLowerCase()));
+    $('#body').innerHTML = `<p class="note"><b>Check these.</b> The AI thinks these words may belong to a different unit. Look in your notes, then tap a word to remove it. To keep a word, use "Mark step done" below.</p>
+    <div class="chips">${fl.map(o=>`<button class="chip flag" data-act="rm" data-i="${o.i}" aria-label="Remove ${esc(o.t)}">${esc(o.t)} &times;</button>`).join('')}</div>`;
+    return;
+  }
   let h = `<p class="note">Remembering with nothing in front of you feels much harder than rereading. That effort is the point.</p>
   <label for="kw" style="margin-top:14px">What will be on the test? One keyword or idea at a time.</label>
   <div class="row" style="margin-top:0"><input id="kw" class="grow" type="text" maxlength="30" spellcheck="true" autocomplete="off" placeholder="A word or short phrase"><button data-act="add">Add</button></div>
@@ -483,6 +494,20 @@ function parseBlankAi(text){
     return parts.map(x=>x.replace(/^[\s\-\u2022*"']+|[\s"'.]+$/g,'').trim().replace(/\s*\(.*\)\s*$/,'')).filter(x=>x && !/^none$/i.test(x)).map(x=>x.slice(0,30)).slice(0,12); };
   return {missed:pick(/^\W*MISSED\s*:\s*(.*)$/im), flag:pick(/^\W*DOES NOT FIT\s*:\s*(.*)$/im).map(x=>x.toLowerCase())};
 }
+function finishBlank(){
+  if(S.data.blank.length<MIN){ BP.phase=''; renderBlank(); return; }
+  setStatus('blank','done'); go('home');
+}
+function handleBlankAi(){
+  const txt = $('#bpaste').value, r = parseBlankAi(txt);
+  if(!/MISSED\s*:|DOES NOT FIT\s*:/i.test(txt)){ $('#bperr').textContent = 'Could not find the lists. Ask the AI to use the exact format.'; return; }
+  let added = 0;
+  r.missed.forEach(m=>{ if(!S.data.blank.some(x=>x.toLowerCase()===m.toLowerCase())){ S.data.blank.push(m); added++; } });
+  save(); BP.missed = []; BP.flag = r.flag;
+  if(added) toast(added+' missed word'+(added===1?'':'s')+' added to your list.', true);
+  if(S.data.blank.some(x=>BP.flag.includes(x.toLowerCase()))){ BP.phase='flag'; renderBlank(); window.scrollTo(0,0); }
+  else finishBlank();
+}
 function addWord(){
   const el = $('#kw'), v = el.value.trim().replace(/\s+/g,' ');
   if(!v) return;
@@ -490,7 +515,7 @@ function addWord(){
   S.data.blank.push(v); save(); renderBlank(); $('#kw').focus();
 }
 function bindBlank(){
-  const el = $('#body');
+  const el = $('#body'); autoOnPaste(el, {bpaste:'bread'});
   el.oninput = e => { if(e.target.id==='kw') $('#kwhint').hidden = e.target.value.length<30; };
   el.onkeydown = e => { if(e.target.id==='kw' && e.key==='Enter'){ e.preventDefault(); addWord(); } };
   el.onchange = e => {
@@ -503,13 +528,15 @@ function bindBlank(){
   el.onclick = async e => {
     const b = e.target.closest('[data-act]'); if(!b) return; const act = b.dataset.act;
     if(act==='add') addWord();
-    else if(act==='rm'){ S.data.blank.splice(+b.dataset.i,1); save(); renderBlank(); }
+    else if(act==='rm'){
+      S.data.blank.splice(+b.dataset.i,1); save();
+      if(BP.phase==='flag' && !S.data.blank.some(x=>BP.flag.includes(x.toLowerCase()))){ finishBlank(); return; }
+      renderBlank();
+    }
     else if(act==='cmp'){ BP.compare = true; renderBlank(); }
     else if(act==='addm'){ const v = b.dataset.m.slice(0,30); if(!S.data.blank.some(x=>x.toLowerCase()===v.toLowerCase())){ S.data.blank.push(v); save(); } renderBlank(); }
     else if(act==='bread'){
-      const r = parseBlankAi($('#bpaste').value);
-      if(!r.missed.length && !r.flag.length){ $('#bperr').textContent = 'Could not find the lists. Ask the AI to use the exact format.'; return; }
-      BP.missed = r.missed; BP.flag = r.flag; renderBlank();
+      handleBlankAi();
     }
     else if(act==='aip'){
       const t = ['I am a US high school student studying: '+quizName()+'.','Here is my brain-dump of keywords and ideas I think will be on the test:',S.data.blank.join(', '),'',
@@ -606,7 +633,7 @@ function renderTaboo(){
   <details${PASTE.taboo?' open':''}><summary>Paste the AI's answer</summary><textarea id="tpaste" rows="4" placeholder="Paste the whole reply here" style="margin-top:8px"></textarea><p class="err" id="terr" role="alert"></p><div class="row" style="margin-top:0"><button class="ghost" data-act="tload">Add the AI's feedback</button></div></details>`:''}`;
 }
 function bindTaboo(){
-  const el = $('#body');
+  const el = $('#body'); autoOnPaste(el, {tpaste:'tload'});
   el.oninput = e => {
     if(e.target.id==='tn'){ $('#tnv').textContent = e.target.value+' of '+tPool().length; return; }
     if(e.target.id!=='ex') return;
@@ -876,6 +903,7 @@ function renderAutopsy(){
   el.innerHTML = h;
 }
 function bindAutopsy(){
+  autoOnPaste($('#body'), {apaste:'aiload'});
   $('#body').onclick = async e => {
     const b = e.target.closest('[data-act]'); if(!b || b.disabled) return; const act = b.dataset.act, C = AP.cur;
     if(act==='ap'){ const x = apPool()[+b.dataset.i].x; AP.cur = {x, m:[newMarks(x.q), ...x.c.map(newMarks)], sel:{t:0,a:0,b:0}, sub:false, gid:0, picked:null, counted:false}; AP.phase='q'; }
