@@ -298,7 +298,7 @@ function bindStep(id){
   if(id==='autopsy'){ AP={phase:'pick',fin:0}; bindAutopsy(); renderAutopsy(); }
   if(id==='make'){ MK={i:0,mode:'build'}; bindMake(); renderMake(); }
   if(id==='taboo'){ TB={i:0}; bindTaboo(); renderTaboo(); }
-  if(id==='blank'){ BP={compare:false,missed:[],flag:[],phase:''}; bindBlank(); renderBlank(); }
+  if(id==='blank'){ BP={compare:false,missed:[],flag:[],spell:[],dup:[],phase:''}; bindBlank(); renderBlank(); }
   if(id==='quiz'){ bindQuiz(); renderQuiz(); }
   const sk = $('#skip'); if(sk) sk.onclick = () => { setStatus(id,'skipped'); toast('Skipped. You can come back to it.'); go('home'); };
 }
@@ -460,13 +460,15 @@ function bindQuiz(){
 /* ---------- Blank Page ---------- */
 /* S.data.blank = what the student wrote. For a loaded file, the file's own list (src().data.blank) stays untouched. */
 const MIN = 5;
-let BP = {compare:false, missed:[], flag:[], phase:''};
+let BP = {compare:false, missed:[], flag:[], spell:[], dup:[], phase:''};
 function renderBlank(){
   const w = S.data.blank, n = w.length, ref = src().data.blank, tpl = S.from==='template', hit = S.data.blankHit||[];
   if(BP.phase==='flag'){
-    const fl = w.map((t,i)=>({t,i})).filter(o=>BP.flag.includes(o.t.toLowerCase()));
-    $('#body').innerHTML = `<p class="note"><b>Check these.</b> The AI thinks these words may belong to a different unit. Look in your notes, then tap a word to remove it. To keep a word, use "Mark step done" below.</p>
-    <div class="chips">${fl.map(o=>`<button class="chip flag" data-act="rm" data-i="${o.i}" aria-label="Remove ${esc(o.t)}">${esc(o.t)} &times;</button>`).join('')}</div>`;
+    const rv = blankReview(), sec = (k,title,chip) => { const l = rv.filter(o=>o.k===k); return l.length ? `<h3 style="margin-top:14px">${title}</h3><div class="chips">${l.map(o=>`<button class="chip flag" data-act="rv" data-k="${k}" data-i="${o.i}">${chip(o)} &times;</button>`).join('')}</div>` : ''; };
+    $('#body').innerHTML = `<p class="note"><b>Check these.</b> Look in your notes. Fixing a word or removing it takes one tap. To keep a word as it is, use "Mark step done" below.</p>`
+      + sec('spell','Spelling. Tap to use the correct spelling.', o=>esc(w[o.i])+' &rarr; <b>'+esc(o.to)+'</b>')
+      + sec('dup','Possible duplicates. Tap to remove the extra one.', o=>esc(w[o.i])+' (same as '+esc(o.keep)+')')
+      + sec('flag','May belong to a different unit. Tap to remove.', o=>esc(w[o.i]));
     return;
   }
   let h = `<p class="note">Remembering with nothing in front of you feels much harder than rereading. That effort is the point.</p>
@@ -489,10 +491,23 @@ function renderBlank(){
   $('#body').innerHTML = h;
 }
 function parseBlankAi(text){
-  const pick = re => { const m = text.match(re); if(!m) return [];
+  const items = re => { const m = text.match(re); if(!m) return [];
     let parts = m[1].split(/;/); if(parts.length===1 && m[1].includes(',')) parts = m[1].split(',');
-    return parts.map(x=>x.replace(/^[\s\-\u2022*"']+|[\s"'.]+$/g,'').trim().replace(/\s*\(.*\)\s*$/,'')).filter(x=>x && !/^none$/i.test(x)).map(x=>x.slice(0,30)).slice(0,12); };
-  return {missed:pick(/^\W*MISSED\s*:\s*(.*)$/im), flag:pick(/^\W*DOES NOT FIT\s*:\s*(.*)$/im).map(x=>x.toLowerCase())};
+    return parts.map(x=>x.replace(/^[\s\-\u2022*"']+|[\s"'.]+$/g,'').trim()).filter(x=>x && !/^none$/i.test(x)); };
+  const words = re => items(re).map(x=>x.replace(/\s*\(.*\)\s*$/,'').slice(0,30)).filter(Boolean).slice(0,12);
+  const pairs = re => items(re).map(x=>{ const t = x.split(/\s*(?:->|=>|\u2192|>)\s*/); return t.length>=2 && t[0].trim() && t[1].trim() ? {from:t[0].trim().replace(/^["']|["']$/g,'').slice(0,30), to:t[1].trim().replace(/\s*\(.*\)\s*$/,'').replace(/^["']|["']$/g,'').slice(0,30)} : null; }).filter(Boolean).slice(0,12);
+  const sp = pairs(/^\W*MISSPELLED\s*:\s*(.*)$/im), dp = pairs(/^\W*DUPLICATES\s*:\s*(.*)$/im);
+  return {missed:words(/^\W*MISSED\s*:\s*(.*)$/im), flag:words(/^\W*DOES NOT FIT\s*:\s*(.*)$/im).map(x=>x.toLowerCase()),
+    spell:sp, dup:dp.map(p=>({from:p.from, keep:p.to}))};
+}
+/* Words in the student's list that still need a look: spelling first, then duplicates, then off-topic. Each word shows once. */
+function blankReview(){
+  const lc = S.data.blank.map(x=>x.toLowerCase()), seen = new Set(), out = [];
+  const add = (k, f, extra) => { const i = lc.indexOf(String(f).toLowerCase()); if(i>=0 && !seen.has(i)){ seen.add(i); out.push({k, i, ...extra}); } };
+  BP.spell.forEach(p=>add('spell', p.from, {to:p.to}));
+  BP.dup.forEach(p=>add('dup', p.from, {keep:p.keep}));
+  BP.flag.forEach(f=>add('flag', f, {}));
+  return out;
 }
 function finishBlank(){
   if(S.data.blank.length<MIN){ BP.phase=''; renderBlank(); return; }
@@ -500,12 +515,12 @@ function finishBlank(){
 }
 function handleBlankAi(){
   const txt = $('#bpaste').value, r = parseBlankAi(txt);
-  if(!/MISSED\s*:|DOES NOT FIT\s*:/i.test(txt)){ $('#bperr').textContent = 'Could not find the lists. Ask the AI to use the exact format.'; return; }
+  if(!/MISSED\s*:|DOES NOT FIT\s*:|MISSPELLED\s*:|DUPLICATES\s*:/i.test(txt)){ $('#bperr').textContent = 'Could not find the lists. Ask the AI to use the exact format.'; return; }
   let added = 0;
   r.missed.forEach(m=>{ if(!S.data.blank.some(x=>x.toLowerCase()===m.toLowerCase())){ S.data.blank.push(m); added++; } });
-  save(); BP.missed = []; BP.flag = r.flag;
+  save(); BP.missed = []; BP.flag = r.flag; BP.spell = r.spell; BP.dup = r.dup;
   if(added) toast(added+' missed word'+(added===1?'':'s')+' added to your list.', true);
-  if(S.data.blank.some(x=>BP.flag.includes(x.toLowerCase()))){ BP.phase='flag'; renderBlank(); window.scrollTo(0,0); }
+  if(blankReview().length){ BP.phase='flag'; renderBlank(); window.scrollTo(0,0); }
   else finishBlank();
 }
 function addWord(){
@@ -528,9 +543,14 @@ function bindBlank(){
   el.onclick = async e => {
     const b = e.target.closest('[data-act]'); if(!b) return; const act = b.dataset.act;
     if(act==='add') addWord();
-    else if(act==='rm'){
-      S.data.blank.splice(+b.dataset.i,1); save();
-      if(BP.phase==='flag' && !S.data.blank.some(x=>BP.flag.includes(x.toLowerCase()))){ finishBlank(); return; }
+    else if(act==='rm'){ S.data.blank.splice(+b.dataset.i,1); save(); renderBlank(); }
+    else if(act==='rv'){
+      const k = b.dataset.k, i = +b.dataset.i, r = blankReview().find(o=>o.k===k && o.i===i), w = S.data.blank;
+      if(r){
+        if(k==='spell' && !w.some((x,j)=>j!==i && x.toLowerCase()===r.to.toLowerCase())) w[i] = r.to; else w.splice(i,1);
+        save();
+      }
+      if(!blankReview().length){ finishBlank(); return; }
       renderBlank();
     }
     else if(act==='cmp'){ BP.compare = true; renderBlank(); }
@@ -540,8 +560,8 @@ function bindBlank(){
     }
     else if(act==='aip'){
       const t = ['I am a US high school student studying: '+quizName()+'.','Here is my brain-dump of keywords and ideas I think will be on the test:',S.data.blank.join(', '),'',
-        'Do two things. (1) List up to 8 important keywords or concepts that a test on this topic would likely include that are NOT on my list. (2) Check my list and name any words that do not seem to belong to this topic, for example because they come from a different unit. Use keywords or short phrases only, with no definitions, so I can look things up myself.','',
-        'Put your whole reply in one code block so I can copy it with one tap. Use exactly this format and nothing else:','MISSED: word one; word two; word three','DOES NOT FIT: word one; word two (write NONE if every word fits)'].join('\n');
+        'Do four things. (1) List up to 8 important keywords or concepts that a test on this topic would likely include that are NOT on my list. (2) Name any words on my list that do not seem to belong to this topic, for example because they come from a different unit. (3) Check my spelling. For each misspelled word, give the correct spelling of that word, written as: my spelling > correct spelling. (4) Name any words that repeat another word on my list, including a different spelling or the singular and plural of the same word, written as: extra word > word to keep. Use keywords or short phrases only, with no definitions, so I can look things up myself.','',
+        'Put your whole reply in one code block so I can copy it with one tap. Use exactly this format and nothing else:','MISSED: word one; word two; word three','DOES NOT FIT: word one; word two (write NONE if every word fits)','MISSPELLED: my spelling > correct spelling; my spelling > correct spelling (write NONE if every word is spelled correctly)','DUPLICATES: extra word > word to keep (write NONE if there are no duplicates)'].join('\n');
       await copyToast(t, 'Prompt copied. Paste it into your AI.', 'Could not copy on this browser.', 'blank');
     }
   };
