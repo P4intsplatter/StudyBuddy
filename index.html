@@ -466,7 +466,7 @@ function renderBlank(){
   if(BP.phase==='flag'){
     const rv = blankReview(), sec = (k,title,chip) => { const l = rv.filter(o=>o.k===k); return l.length ? `<h3 style="margin-top:14px">${title}</h3><div class="chips">${l.map(o=>`<button class="chip flag" data-act="rv" data-k="${k}" data-i="${o.i}">${chip(o)} &times;</button>`).join('')}</div>` : ''; };
     $('#body').innerHTML = `<p class="note"><b>Check these.</b> Look in your notes. Fixing a word or removing it takes one tap. To keep a word as it is, use "Mark step done" below.</p>`
-      + sec('spell','Spelling. Tap to use the correct spelling.', o=>esc(w[o.i])+' &rarr; <b>'+esc(o.to)+'</b>')
+      + sec('spell','Spelling. Tap to use the correct spelling, or leave it.', o=>esc(w[o.i])+' &rarr; <b>'+esc(o.to)+'</b>')
       + sec('dup','Possible duplicates. Tap to remove the extra one.', o=>esc(w[o.i])+' (same as '+esc(o.keep)+')')
       + sec('flag','May belong to a different unit. Tap to remove.', o=>esc(w[o.i]));
     return;
@@ -513,15 +513,48 @@ function finishBlank(){
   if(S.data.blank.length<MIN){ BP.phase=''; renderBlank(); return; }
   setStatus('blank','done'); go('home');
 }
+const sameWord = (a,b) => a.toLowerCase().replace(/[^a-z0-9]+/g,'') === b.toLowerCase().replace(/[^a-z0-9]+/g,'');
+/* Pop-up: the student types each missed word before it is added to the list. */
+function typeMissed(words, after){
+  let i = 0, added = 0;
+  const d = document.createElement('dialog'); d.className = 'dlg'; d.setAttribute('aria-labelledby','mh');
+  d.innerHTML = `<h3 id="mh">You may have missed these important words! Type them below to add them.</h3>
+  <p class="muted" id="mcount" aria-live="polite"></p>
+  <p id="mword" style="font-size:2rem;font-weight:800;text-align:center;margin:12px 0;overflow-wrap:anywhere"></p>
+  <input type="text" id="mtype" aria-label="Type the word here" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="merr">
+  <p class="err" id="merr" role="alert"></p>
+  <div class="row"><button data-k="next" id="mnext">Next word</button></div>
+  <p style="text-align:right;margin:8px 0 0"><button class="link" data-k="skip" style="font-size:.8rem">Skip this word</button></p>`;
+  document.body.appendChild(d);
+  const show = () => {
+    $('#mcount').textContent = 'Word '+(i+1)+' of '+words.length;
+    $('#mword').textContent = words[i]; $('#mtype').value = ''; $('#merr').textContent = '';
+    $('#mnext').textContent = i===words.length-1 ? 'Add word and finish' : 'Next word';
+    $('#mtype').focus();
+  };
+  const submit = () => {
+    const v = $('#mtype').value.trim();
+    if(!v){ $('#merr').textContent = 'Type the word shown above.'; return; }
+    if(!sameWord(v, words[i])){ $('#merr').textContent = 'Not quite. Look at the word again and check each letter.'; return; }
+    take();
+  };
+  const take = () => {      // adds the word to the list, typed or skipped
+    if(!S.data.blank.some(x=>sameWord(x, words[i]))){ S.data.blank.push(words[i]); added++; save(); }
+    if(++i < words.length) show(); else d.close();
+  };
+  d.onclick = e => { const k = e.target.dataset && e.target.dataset.k; if(k==='next') submit(); else if(k==='skip') take(); };
+  d.onkeydown = e => { if(e.key==='Enter' && e.target.id==='mtype'){ e.preventDefault(); submit(); } };
+  d.oncancel = e => e.preventDefault();     // Esc does not skip the words
+  d.onclose = () => { d.remove(); if(added) toast(added+' word'+(added===1?'':'s')+' added to your list.', true); after(); };
+  d.showModal(); show();
+}
 function handleBlankAi(){
   const txt = $('#bpaste').value, r = parseBlankAi(txt);
   if(!/MISSED\s*:|DOES NOT FIT\s*:|MISSPELLED\s*:|DUPLICATES\s*:/i.test(txt)){ $('#bperr').textContent = 'Could not find the lists. Ask the AI to use the exact format.'; return; }
-  let added = 0;
-  r.missed.forEach(m=>{ if(!S.data.blank.some(x=>x.toLowerCase()===m.toLowerCase())){ S.data.blank.push(m); added++; } });
-  save(); BP.missed = []; BP.flag = r.flag; BP.spell = r.spell; BP.dup = r.dup;
-  if(added) toast(added+' missed word'+(added===1?'':'s')+' added to your list.', true);
-  if(blankReview().length){ BP.phase='flag'; renderBlank(); window.scrollTo(0,0); }
-  else finishBlank();
+  BP.missed = []; BP.flag = r.flag; BP.spell = r.spell; BP.dup = r.dup;
+  const todo = r.missed.filter(m=>!S.data.blank.some(x=>sameWord(x,m)));
+  const after = () => { if(blankReview().length){ BP.phase='flag'; renderBlank(); window.scrollTo(0,0); } else finishBlank(); };
+  if(todo.length) typeMissed(todo, after); else after();
 }
 function addWord(){
   const el = $('#kw'), v = el.value.trim().replace(/\s+/g,' ');
